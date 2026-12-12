@@ -71,6 +71,8 @@ const SPEAKER = (off: boolean) => gameIcon(off ? 'muted' : 'sound');
 
 /** Start run's icon: two crossed swords. */
 const SWORDS = gameIcon('start', 'swords');
+/** A close cross (top right of a screen). */
+const CLOSE_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 4.2 12 10.6l6.4-6.4 1.4 1.4-6.4 6.4 6.4 6.4-1.4 1.4-6.4-6.4-6.4 6.4-1.4-1.4 6.4-6.4-6.4-6.4z"/></svg>`;
 /** The Hearthstone: a smooth grey-blue stone with a glowing rune on it (our own drawing). */
 const HEARTH_ICON = `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="hs" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#c9d2dc"/><stop offset=".6" stop-color="#7d8b9a"/><stop offset="1" stop-color="#3c4652"/></radialGradient><radialGradient id="hg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#d8f0ff"/><stop offset=".5" stop-color="#5fb0ff"/><stop offset="1" stop-color="#1e5fbf" stop-opacity="0"/></radialGradient></defs>`
   + `<path d="M32 6C46 6 56 16 57 31 58 47 47 58 32 58 17 58 6 47 7 31 8 16 18 6 32 6Z" fill="url(#hs)" stroke="#1b2028" stroke-width="3"/>`
@@ -425,7 +427,7 @@ async function start() {
   const LEFT: GearSlot[] = ['head', 'shoulders', 'chest'], RIGHT: GearSlot[] = ['hands', 'legs', 'feet'];
   /** The weapon slots under the doll (the main hand serves both sword and shield and dual wield); those of the style in
    *  use are lit. */
-  const WEAPON_ROW: Record<ClassId, GearSlot[]> = { knight: ['main', 'shield', 'two', 'off'], archer: ['ranged', 'quiver'] };
+  const WEAPON_ROW: Record<ClassId, GearSlot[]> = { knight: ['main', 'shield', 'off', 'two'], archer: ['ranged', 'quiver'] };
   /** The Knight's styles, by the slot whose Equip button picks it (shield first: known from level 1). */
   const STYLE_OF: Partial<Record<GearSlot, Style>> = { shield: 'shield', two: 'two', off: 'dual' };
   const STYLE_USES: Record<ClassId, Record<Style, GearSlot[]>> = {
@@ -444,7 +446,7 @@ async function start() {
     const slot = (sl: GearSlot, size = 60) => { const it = profile.worn[sl]; return `<button class="slot" ${it ? `data-worn="${sl}"` : 'disabled'} aria-label="${SLOT_NAMES[sl]}">${it ? itemIcon(it, size) : slotIcon(sl, size)}</button>`; };
     // Armour against a mob of your own level, as the share of a hit it takes off.
     const armourCut = Math.round((1 - defence(s, s.level)) * 100);
-    show(`<h1>Character</h1>
+    show(`<button id="chclose" class="corner right" aria-label="Close">${CLOSE_ICON}</button><h1>Character</h1>
       <div class="doll"><div class="col">${LEFT.map(sl => slot(sl)).join('')}</div>
         <div class="figure"><canvas class="knight" id="doll3d"></canvas><b>Level ${s.level}</b>${xpBar()}</div>
         <div class="col">${RIGHT.map(sl => slot(sl)).join('')}</div></div>
@@ -484,6 +486,7 @@ async function start() {
       $('syes').addEventListener('click', () => { if (sellAll(profile)) sfx.sell(); characterScreen(charFrom, true); });
       $('sno').addEventListener('click', () => box.remove());
     });
+    $('chclose').addEventListener('click', () => $('back').click());
     $('back').addEventListener('click', () => {
       // Leaving the Character screen: whatever was new has been seen, so the dot goes.
       if (profile.upgrade) { profile.upgrade = false; saveProfile(profile); }

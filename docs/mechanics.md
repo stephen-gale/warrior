@@ -272,12 +272,12 @@ down.
   to him, so he's never hidden. Settings → Camera switches between them (kept in the browser, `warrior-camera`); Settings → Zoom brings either closer
   or further out, 70–160%, more is closer (`warrior-zoom`).
 
-- **His frame** (under him, on the left, as WoW's player frame: his portrait, then his name over his health, rage and swing timer; his target's frame mirrored on the right). His portrait: his head as he's dressed (live: idling, blinking, now and then rolling his neck), the level on the frame's lower left, a red dot
+- **His frame** (beside and under him, on the left, 112 px wide and inset from the edge, as WoW's player frame: his portrait, with his name, health, rage and swing timer stacked under it; his target's frame mirrored on the right, both aligned at the top). His portrait: his head as he's dressed (live: idling, blinking, now and then rolling his neck), the level on the frame's lower left, a red dot
   on its upper right when there's a talent point to spend or an upgrade in the inventory; tap it for the Character
   screen (the game waits).
-- **The quest log** (right side, under the mini map; pause and mute sit over the mini map, top right): each taken quest's name over how it's going ("Wolf pelts: 5/10",
+- **The quest log** (right side, under the mini map; pause and mute top left): each taken quest's name over how it's going ("Wolf pelts: 5/10",
   "Goblins slain: 4/8", "Chieftain slain: 0/1"; "Complete" in green once done). Tap one for its card.
-- **The target frame** (under him, on the right, mirrored: name and health, its health draining toward its portrait on the right): what you've targeted, its portrait (live,
+- **The target frame** (on the right, mirrored: its portrait, then name and health under it, the health draining toward the right): what you've targeted, its portrait (live,
   framed on its head), its level coloured by how it compares with yours (?? for a skull), its name and its health (with
   numbers). A boss's and his escort's portrait has a gold, winged frame, as WoW's elites.
 - **The quest's objectives** (the camps with the taken quests' mobs, not yet cleared; a boss's lair; the boss once he's
@@ -388,7 +388,7 @@ bar and rules, its own colour). Drawn with the KayKit Rogue: her hood is her hel
 
 ## Fighting styles and weapon types
 Three styles, by the weapons worn, and four weapon types. **Pick one on the Character screen** (home, or pause mid-run):
-the weapon slots under the doll run Main hand, Shield, Two-hand, Off hand, with **Equip** under the shield (weapon and
+the weapon slots under the doll run Main hand, Shield, Off hand, Two-hand, with **Equip** under the shield (weapon and
 shield, from level 1), the two-hander (two-handed, from level 10) and the off hand (dual wield, from level 16), once you
 have that style's weapons; the one in use says Equipped. There's no style button in the game view. The style's weapons' stats come with it; health keeps its share of the most. A run starts in the style last
 used. Movement is the same in every style.

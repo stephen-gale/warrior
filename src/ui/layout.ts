@@ -54,7 +54,8 @@ export const ARCHER_POPUPS = ['rapidfire', 'killshot'] as const;
 export const SLOTS = fan(ARC_IDS) as Record<ArcAbility, { x: number; y: number }>;
 /** The pop-ups' row: centred this far (px, to the buttons' centres) under the warrior's feet, 60 px buttons 14 px apart. */
 export const PROCS = { below: 90, gap: 14 }; // (under his bars, clear of his feet and of whoever he's fighting)
-/** His health, rage and swing bars: this many px under his feet. */
-export const VITALS_BELOW = 10;
+/** His frame and his target's (their tops): this many px under his feet (negative: beside his legs, so their bars clear the
+ *  ability cluster). */
+export const VITALS_BELOW = -34;
 /** The fighting-style button (shown once you have a second style's weapons and level): tap for the next style. */
 export const STYLE_BTN = { x: 30, y: 192, size: 52 };
