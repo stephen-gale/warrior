@@ -15,6 +15,9 @@ export const SIDE_OUT: Record<Side, Vec> = { n: { x: 0, z: -1 }, s: { x: 0, z: 1
 // (Not the world's own Prop, to keep this file free of world.ts: the same shape.)
 interface Piece { kind: string; x: number; z: number; rot: number; scale: number; r: number; sy?: number }
 
+/** How many spots quest givers can stand at (three of them giving quests at a time). */
+export const GIVER_SPOTS = 6;
+
 export interface Town {
   name: string;
   colour: 'blue' | 'red' | 'green' | 'yellow';
@@ -25,7 +28,7 @@ export interface Town {
   /** The townsfolk (only for show: nothing in the game touches them): where each stands and faces, and for those who
    *  walk the streets, the points they walk between, back and forth. */
   folk: { kind: string; at: Vec; face: number; walk?: Vec[]; giver?: number }[];
-  /** The three quest givers (among the folk, `giver` their index): where each stands. */
+  /** Where quest givers can stand (among the folk, `giver` their index): six spots, three in use at a time. */
   givers: Vec[];
   /** Where the Hearthstone brings you: outside the tavern's door. */
   hearth: Vec;
@@ -166,18 +169,18 @@ export function layTown(r: () => number, c: Vec, sides: { side: Side; toward: Ve
     const walk = other ? [from, c, other] : [from, c];
     folk.push({ kind: pick(FOLK), at: walk[0], face: 0, walk });
   }
-  // The quest givers: three about the square, a few steps apart, off the streets and clear of the others, each facing
+  // The quest givers' spots: six about the square, a few steps apart, off the streets and clear of the others, each facing
   // the square. (Their own random numbers, from where the town is, so adding them changed nothing else.)
   let gs = (Math.round(c.x * 7919 + c.z * 104729) >>> 0) || 1;
   const gr = () => { let v: number; [v, gs] = rand(gs); return v; };
   const givers: Vec[] = [], standing = folk.filter(f => !f.walk).map(f => f.at);
-  for (let k = 0; k < 400 && givers.length < 3; k++) {
+  for (let k = 0; k < 600 && givers.length < GIVER_SPOTS; k++) {
     const a = gr() * 6.28, d = 3 + gr() * (k < 200 ? 5 : 9), p = { x: c.x + Math.cos(a) * d, z: c.z + Math.sin(a) * d };
     if (!room(p, k < 200 ? 0.7 : 0.2) || [...givers, ...standing].some(g => Math.hypot(g.x - p.x, g.z - p.z) < (givers.includes(g) ? 4 : 1.8))) continue;
     givers.push(p); placed.push({ ...p, rr: 1.2 });
   }
-  for (let k = givers.length; k < 3; k++) givers.push({ x: c.x + (k - 1) * 3, z: c.z + 2.5 }); // (never short of room, but just in case)
-  const giverKinds = ['v_elder', 'v_lady', 'v_chef', 'v_worker', 'v_workwoman', 'v_man', 'v_woman'];
+  for (let k = givers.length; k < GIVER_SPOTS; k++) givers.push({ x: c.x + (k - 2.5) * 2.5, z: c.z + 2.5 }); // (never short of room, but just in case)
+  const giverKinds = ['v_elder', 'v_lady', 'v_chef', 'v_worker', 'v_workwoman', 'v_man', 'v_woman', 'v_elder', 'v_lady'];
   givers.forEach((g, k) => folk.push({ kind: giverKinds.splice(Math.floor(gr() * giverKinds.length), 1)[0], at: g, face: Math.atan2(c.x - g.x, c.z - g.z), giver: k }));
   return { name, colour, x: c.x, z: c.z, gates, start, pieces, folk, givers, hearth };
 }

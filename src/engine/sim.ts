@@ -8,7 +8,7 @@ import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from 
 import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, dealtBy, defence, mobScale, questLevel, takenFrom, xpFor, mods, talentFx, validTalents, xpToNext, type Build } from './talents';
 import { LOOT, gearFxOf, kitOf, rollItem, stylesOf } from './loot';
 import { along, route } from './nav';
-import { inTown } from './town';
+import { GIVER_SPOTS, inTown } from './town';
 import { BIOME_LABEL } from './names';
 import { CHUNKS, WORLD, WORLD_SEED, woodAt, collide, depthIn, dungeonAt, inCave, standable, zone } from './world';
 
@@ -39,7 +39,7 @@ export function newGame(seed: number, worldSeed = WORLD_SEED, build: Build = { l
   s.player.hp = s.player.maxHp = mods(s).maxHp;
   // (The first quests from numbers of their own, so the run's own come out as they would.)
   const keep = s.seed; s.seed = (seed ^ 0x5bd1e995) | 0;
-  for (let k = 0; k < 3; k++) s.givers.push({ quest: pickQuest(s, s.givers.map(g => g.quest), true), have: 0, status: 'offer' });
+  for (let k = 0; k < 3; k++) s.givers.push({ quest: pickQuest(s, s.givers.map(g => g.quest), true), have: 0, status: 'offer', at: k });
   [, s.seed] = rand(keep); // (as the one quest drawn at the start used to)
   return s;
 }
@@ -59,12 +59,15 @@ function pickQuest(s: State, not: QuestId[], first = false): QuestId {
   return can[Math.floor(r * can.length)].id;
 }
 
+/** Where a quest giver stands. */
+export const giverAt = (s: State, k: number): Vec => zone(s.worldSeed).town.givers[s.givers[k].at ?? k];
+
 /** Whether another quest can be taken: on Run I one at a time (till it's handed in); from Run II, all three. */
 export const canTake = (s: State) => s.runLevel > 1 || s.givers.every(g => g.status === 'offer');
 
 /** Speak to a quest giver (within reach): take the quest they offer, or hand in the one that's done. */
 function talk(s: State, k: number, ev: GameEvent[]) {
-  const g = s.givers[k], at = zone(s.worldSeed).town.givers[k];
+  const g = s.givers[k], at = g && giverAt(s, k);
   if (!g || !at || len(sub(at, s.player.pos)) > HEARTH.talk) return;
   if (g.status === 'offer' && canTake(s)) { g.status = 'taken'; g.have = 0; ev.push({ type: 'questAccept', id: g.quest, giver: k }); }
   else if (g.status === 'done') handIn(s, ev, k);
@@ -77,8 +80,11 @@ function handIn(s: State, ev: GameEvent[], k: number) {
   s.quests++;
   ev.push({ type: 'questDone', id: q.id, xp, giver: k });
   gainXp(s, xp, s.player.pos, ev, true);
-  for (let n = 0; n < LOOT.quest; n++) dropItem(s, zone(s.worldSeed).town.givers[k], ev, LOOT.blueChance, true);
-  s.givers[k] = { quest: q.id, have: 0, status: 'offer' }; // (held while the next is picked, so it isn't offered again)
+  for (let n = 0; n < LOOT.quest; n++) dropItem(s, giverAt(s, k), ev, LOOT.blueChance, true);
+  // The next quest comes from someone else: a giver's spot picked afresh (none of the others', nor this one).
+  const used = s.givers.map((g, j) => g.at ?? j), free = [...Array(GIVER_SPOTS).keys()].filter(i => !used.includes(i));
+  let r: number; [r, s.seed] = rand(s.seed);
+  s.givers[k] = { quest: q.id, have: 0, status: 'offer', at: free[Math.floor(r * free.length)] ?? used[k] }; // (held while the next is picked, so it isn't offered again)
   s.givers[k].quest = pickQuest(s, []);
 }
 
@@ -676,8 +682,8 @@ export function objectives(s: State, mobs = true): Vec[] {
     out.push(...s.camps.filter(c => c.status !== 'cleared').map(c => z.camps.find(x => x.id === c.id)!).filter(d => d.enemies.some(e => q.from.includes(e))).map(d => ({ x: d.x, z: d.z })));
   }
   // A quest done: back to its giver. Nothing taken (or nothing left to find): the givers with quests on offer.
-  s.givers.forEach((g, k) => { if (g.status === 'done') out.push(z.town.givers[k]); });
-  if (!out.length && canTake(s)) s.givers.forEach((g, k) => { if (g.status === 'offer') out.push(z.town.givers[k]); });
+  s.givers.forEach((g, k) => { if (g.status === 'done') out.push(giverAt(s, k)); });
+  if (!out.length && canTake(s)) s.givers.forEach((g, k) => { if (g.status === 'offer') out.push(giverAt(s, k)); });
   return out;
 }
 

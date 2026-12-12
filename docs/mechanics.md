@@ -65,7 +65,9 @@ down.
   takes it (its name and what it asks show in a banner); further off, "You are too far away!" in red. On **Run I one
   at a time** (the others' ! hide till it's handed in); from Run II all three can be on at once, and **every quest taken counts each kill** that it wants (two on goblins both go up). A taken quest's
   giver has a grey **?**; once it's done (a banner: "Objectives complete") a gold **?**: go back and tap them to
-  **Complete Quest** for its XP and reward, and they offer a new one. Hand them in one at a time or all together.
+  **Complete Quest** for its XP and reward. The next quest then comes from **someone else**: one of six spots about
+  the square where givers stand, picked at random from those no one's giving quests at (the others are just townsfolk
+  till then). Hand them in one at a time or all together.
   On Run I a quest asks half as many, rounded up. Each is picked at random from those the map has enough of the right
   mobs for (at least 0.9 × need ÷ chance across its camps; cleared camps come back), never one another giver has or the
   one just handed in. A boss quest is a quest like any other (every map has every boss's lair, so they can always come

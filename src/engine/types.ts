@@ -47,7 +47,7 @@ export interface Player {
 
 /** A quest giver in town: the quest they offer (!), or the one you've taken from them (a grey ? till it's done, then a
  *  gold ? to hand it in). */
-export interface Giver { quest: QuestId; have: number; status: 'offer' | 'taken' | 'done' }
+export interface Giver { quest: QuestId; have: number; status: 'offer' | 'taken' | 'done'; at?: number } // (at: which of the town's giver spots they stand at; a quest handed in, the next comes from a spot picked afresh)
 
 export type EnemyState = 'lying' | 'spawn' | 'idle' | 'home' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt' | 'stunned' | 'staggered' | 'dead';
 

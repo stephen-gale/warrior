@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mobAvoid, newGame, objective, objectives, questDef, setStyle, step } from './sim';
+import { giverAt, mobAvoid, newGame, objective, objectives, questDef, setStyle, step } from './sim';
 import { along, route } from './nav';
 import { type QuestId, ARCHER_TALENTS, addFx, MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, talent, mods, runOpen, runScale, talentFx, validTalents, weaponFactor, xpToNext } from './talents';
 import { BRACKETS, LEATHER_BRACKETS, LOOT, OWN_RATING, SUFFIXES, armourFor, bracketOf, itemFx, kitOf, ratingFor, rollItem, usable, type Item } from './loot';
@@ -42,7 +42,7 @@ const at = (level: number, ...placed: [EnemyType, number, number][]) => { const 
 /** Take a quest from the first giver (the others' left on offer), `have` of it done already. */
 const take = (s: State, id: QuestId, have = 0) => { s.givers = [{ quest: id, have, status: 'taken' }, ...s.givers.slice(1).map(g => ({ ...g, status: 'offer' as const }))]; return s; };
 /** Walk up to a giver and speak to them. */
-const talkTo = (s: State, k: number) => { s.player.pos = { ...zone(s.worldSeed).town.givers[k] }; s.enemies = []; return run(s, 1, { talk: k }); };
+const talkTo = (s: State, k: number) => { s.player.pos = { ...giverAt(s, k) }; s.enemies = []; return run(s, 1, { talk: k }); };
 const press = (id: Input['ability']) => (k: number): Partial<Input> => ({ ability: k === 0 ? id : null });
 
 describe('combat', () => {
@@ -455,7 +455,7 @@ describe('a run', () => {
     }
     expect(r.s.givers[0].status).toBe('done');
     expect(r.events.some(e => e.type === 'questDone' || e.type === 'drop')).toBe(false);
-    expect(objectives(r.s)).toEqual([zone(r.s.worldSeed).town.givers[0]]); // back to the giver
+    expect(objectives(r.s)).toEqual([giverAt(r.s, 0)]); // back to the giver
     const h = talkTo(r.s, 0);
     const done = h.events.find(e => e.type === 'questDone');
     expect(done && done.type === 'questDone' && done.xp).toBe(Math.round(q.xp * mobScale(questLevel(1)).xp * xpFor(questLevel(1), 1, true))); // (its level's XP, by how it compares with yours)
@@ -463,6 +463,8 @@ describe('a run', () => {
     expect(h.s.quests).toBe(1);
     expect(h.s.givers[0].status).toBe('offer');
     expect(h.s.givers[0].quest).not.toBe('ears'); // something new on offer
+    const spots = h.s.givers.map((g, k) => g.at ?? k);
+    expect(spots[0]).not.toBe(r.s.givers[0].at ?? 0); expect(new Set(spots).size).toBe(3); // (from someone else, standing elsewhere)
     expect(h.events.some(e => e.type === 'bossRises')).toBe(false);
   });
 
@@ -472,10 +474,10 @@ describe('a run', () => {
       expect(s.givers).toHaveLength(3);
       expect(new Set(s.givers.map(g => g.quest)).size).toBe(3);
       expect(s.givers.every(g => g.status === 'offer' && QUESTS.find(q => q.id === g.quest)!.kind !== 'boss')).toBe(true); // (a run starts on ordinary quests)
-      expect(objectives(s)).toEqual(zone(seed).town.givers); // (nothing taken yet: the givers)
+      expect(objectives(s)).toEqual(s.givers.map((_, k) => giverAt(s, k))); // (nothing taken yet: the givers)
     }
-    const s = newGame(7, 7), z = zone(7); s.runLevel = 2;
-    s.player.pos = { x: z.town.givers[1].x + HEARTH.talk + 1, z: z.town.givers[1].z };
+    const s = newGame(7, 7); s.runLevel = 2;
+    s.player.pos = { x: giverAt(s, 1).x + HEARTH.talk + 1, z: giverAt(s, 1).z };
     expect(run(s, 1, { talk: 1 }).s.givers[1].status).toBe('offer'); // (too far)
     let r = talkTo(s, 1);
     expect(r.s.givers[1].status).toBe('taken'); expect(r.events.some(e => e.type === 'questAccept')).toBe(true);
@@ -1125,7 +1127,7 @@ describe('the ways into the areas', () => {
 describe('quest rewards', () => {
   it('fly out from the giver as the quest is handed in, landing out of reach, and come to you by themselves a moment later', () => {
     const s = newGame(1); s.givers[0] = { quest: 'ears', have: 6, status: 'done' };
-    const r = talkTo(s, 0), giver = zone(s.worldSeed).town.givers[0];
+    const giver = { ...giverAt(s, 0) }, r = talkTo(s, 0);
     const drop = r.events.find(e => e.type === 'drop');
     expect(drop && drop.type === 'drop' && Math.hypot(drop.from.x - giver.x, drop.from.z - giver.z)).toBeLessThan(0.1);
     expect(drop && drop.type === 'drop' && Math.hypot(drop.pos.x - r.s.player.pos.x, drop.pos.z - r.s.player.pos.z)).toBeGreaterThan(LOOT.reach);

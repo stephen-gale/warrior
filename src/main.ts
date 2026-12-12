@@ -10,7 +10,7 @@ import '@fontsource/alegreya-sans/latin-800.css';
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
 import { MAX_LEVEL, MOB, RUN, SHRINE, con, mobScale, questLevel, xpFor, type QuestDef, SHRINE_NAMES, CLASS_TALENTS, addFx, canLearn, defence, talentFx, mods, pointsAt, runOpen, spent, tierOpen, xpToNext } from './engine/talents';
 import { ARMOUR_SLOTS, CLASS_NAMES, QUIVER_LEVEL, CLASSES, KIND_NAMES, SLOT_NAMES, STAT_NAMES, STYLE_NAMES, armourType, baseLine, baseStat, gearFxOf, kitOf, onlyFor, slotsFor, statLine, statText, stylesOf, usable, type ClassId, type GearSlot, type Item, type Stat, type Style } from './engine/loot';
-import { canTake, setStyle, newGame, objective, objectives, questDef, step } from './engine/sim';
+import { canTake, giverAt, setStyle, newGame, objective, objectives, questDef, step } from './engine/sim';
 import { WORLD_SEED, cellProps, zone } from './engine/world';
 import { ABILITIES, CLASS_ABILITIES, PASSIVES, ENEMY_NAMES, GCD, HEARTH, isBoss, MOUNT_LEVEL, STYLE_LEVEL, TICK, type AbilityId, type EnemyType, type Weapon } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
@@ -27,7 +27,7 @@ import { figureOf, loadModels, type ModelKey } from './ui/models';
 import { View, SHRINE_COLOUR, LOOT_COLOURS, enemyFigure, idleClip } from './ui/view';
 import { MiniMap, type Goal, type Mark } from './ui/minimap';
 import type { GiverMark } from './ui/folk';
-import { inTown } from './engine/town';
+import { GIVER_SPOTS, inTown } from './engine/town';
 import { applyBundle, isNewer, lastPushedAt, onSync, pullBundle, pushNow, type SyncResult } from './ui/cloud';
 import { checkToken, getToken, setToken } from './ui/github';
 import { clearRun, loadRun, saveRun, type RunSave } from './ui/runSave';
@@ -157,7 +157,7 @@ async function start() {
     return mine.length < goals.length && g ? [...mine, { ...giversAt(), glyph: g.glyph }] : mine;
   };
   /** Where the givers stand (their middle), and the mark they share on the maps. */
-  const giversAt = () => { const gs = zone(state.worldSeed).town.givers; return { x: gs.reduce((a, g) => a + g.x, 0) / gs.length, z: gs.reduce((a, g) => a + g.z, 0) / gs.length }; };
+  const giversAt = () => { const gs = state.givers.map((_, k) => giverAt(state, k)); return { x: gs.reduce((a, g) => a + g.x, 0) / gs.length, z: gs.reduce((a, g) => a + g.z, 0) / gs.length }; };
   const giverGlyph = (): { glyph: string; colour: string } | null =>
     state.givers.some(g => g.status === 'done') ? { glyph: '?', colour: '#ffd200' }
       : state.givers.some(g => g.status === 'offer') && canTake(state) ? { glyph: '!', colour: '#ffd200' }
@@ -225,9 +225,9 @@ async function start() {
   controls.enemyAt = (x, y) => view.enemyAt(x, y);
   controls.npcAt = (x, y) => {
     if (paused || state.phase !== 'fight') return false;
-    const k = view.giverAt(x, y);
-    if (k === null) return false;
-    const at = zone(state.worldSeed).town.givers[k], p = state.player.pos;
+    const spot = view.giverAt(x, y), k = state.givers.findIndex((g, j) => (g.at ?? j) === spot);
+    if (spot === null || k < 0) return false; // (a giver's spot no one's giving quests at just now)
+    const at = giverAt(state, k), p = state.player.pos;
     if (Math.hypot(at.x - p.x, at.z - p.z) > HEARTH.talk) showErr('You are too far away!');
     else openQuest(k, true);
     return true;
@@ -905,7 +905,9 @@ async function start() {
     // The quest log, and what each giver has over their head.
     drawQuests();
     const open = canTake(state); // (Run I: one quest at a time, so no ! while one's on)
-    view.giverMarks(state.givers.map((g): GiverMark => (g.status === 'offer' ? (open ? '!' : null) : g.status === 'done' ? '?' : 'grey?')));
+    const marks: GiverMark[] = Array(GIVER_SPOTS).fill(null);
+    state.givers.forEach((g, k) => { marks[g.at ?? k] = g.status === 'offer' ? (open ? '!' : null) : g.status === 'done' ? '?' : 'grey?'; });
+    view.giverMarks(marks);
     // The Hearthstone: out of town; its cast bar while casting.
     hearthBtn.classList.toggle('hidden', inTown(zone(state.worldSeed).town, p.pos, 2) && p.hearthT <= 0);
     hearthBtn.classList.toggle('casting', p.hearthT > 0);
