@@ -346,8 +346,15 @@ async function start() {
     const max = mods(state).maxHp; state.player.maxHp = max; state.player.hp = Math.min(max, state.player.hp);
     prev = state; view.reset(state); view.dress(profile.worn, state.style);
     document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden');
-    paused = true; pauseMenu();
+    // Straight back in (as WoW's logging back in), unless something's fighting him: then the pause menu, to choose when.
+    if (fighting()) { paused = true; pauseMenu(); } else { paused = false; last = performance.now(); }
   };
+  /** Whether anything's fighting him (not just standing about at its camp, or walking home). */
+  const fighting = () => state.enemies.some(e => !['lying', 'spawn', 'idle', 'home', 'dead'].includes(e.state));
+  /** Paused by going to the background (not by him): back in, it carries on by itself if he's safe. */
+  let autoPaused = false;
+  /** A newer version deployed while he's in a run: it's loaded at the home screen, never mid-run. */
+  let updateReady = false;
   /** Start Run: a loading card first (the new map takes a moment to lay out), painted before the work begins. */
   let starting = false;
   const startRun = () => {
@@ -384,6 +391,7 @@ async function start() {
   // Home: the character's level, Start run, the run level, Character and Talents; Stats top right.
   /** `swap`: only the run level changed (the chevrons), so redraw in place and move just its text. */
   const title = (swap = false) => {
+    if (updateReady) { location.reload(); return; } // (a newer version: loaded now, between runs)
     paused = true; questCard.hidden = true;
     pauseBtn.classList.add('hidden');
     const free = freePoints(), rl = profile.runLevel, nx = nextRun(profile);
@@ -762,8 +770,13 @@ async function start() {
   document.addEventListener('visibilitychange', () => {
     saveStats();
     hushAudio(document.hidden); // (no music playing on in the background)
-    if (!document.hidden) { void checkVersion(); return; }
-    if (!paused && state.phase !== 'dead') { paused = true; pauseMenu(); }
+    if (!document.hidden) {
+      void checkVersion();
+      if (autoPaused && live && state.phase === 'fight' && !fighting()) { overlay.classList.remove('on', 'page'); document.body.classList.remove('menu'); inRun = false; charFrom = 'home'; paused = false; last = performance.now(); }
+      autoPaused = false;
+      return;
+    }
+    if (!paused && state.phase !== 'dead') { paused = true; autoPaused = true; pauseMenu(); }
     keepRun(); void pushNow();
   });
   /** Back from the background (a phone keeps the old page alive, so it never reloads by itself): if a newer version
@@ -773,7 +786,7 @@ async function start() {
     try {
       const res = await fetch(`version.txt?t=${Date.now()}`, { cache: 'no-store' });
       const v = res.ok ? (await res.text()).trim() : '';
-      if (v && v !== __BUILT_AT__) { keepRun(); location.reload(); }
+      if (v && v !== __BUILT_AT__) { if (live && !ended) updateReady = true; else { keepRun(); location.reload(); } }
     } catch { /* offline: carry on */ }
   };
   setInterval(() => { if (paused && !document.hidden) void checkVersion(); }, 120000); // (and now and then on a menu)

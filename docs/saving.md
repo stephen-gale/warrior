@@ -21,8 +21,12 @@ repo, so progress survives a cleared browser and moves between devices, a run in
 ## The run in progress
 
 - Saved when you pause or leave the app, after each quest taken or handed in, each Hearthstone home and each item picked up, and every 10 s of play; cleared
-  when the run ends (you fall or exit). Opening the game with a run saved puts you straight back in it, paused, exactly
-  where you were (same map, enemies, quests (the givers' and how far along) and health), with the character's talents and gear as they are now.
+  when the run ends (you fall or exit). Opening the game with a run saved puts you straight back in it, exactly
+  where you were (same map, enemies, quests (the givers' and how far along) and health), with the character's talents and gear as they are now,
+  playing at once (paused on the pause menu only if something was fighting you). Coming back to the app while it's still
+  open in the background is the same: it paused itself on the way out and carries straight on if you're safe.
+- **Updates never interrupt a run**: a newer version found while you're in one (on coming back to the app, or now and
+  then on a menu) is loaded when you're next on the home screen (or the run ends). A fresh launch always gets the latest.
 - The engine's state is plain data, so it's stored as JSON (a test checks a reloaded run plays on exactly the same).
   **Bump `RUN_VERSION` in `src/ui/runSave.ts` when the engine's `State` changes shape**: an older run save is then
   dropped rather than loaded wrong.
