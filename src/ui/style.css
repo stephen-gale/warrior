@@ -147,8 +147,8 @@ body.menu #minimap { display: none; }
 :root { --dot: #e0342a; }
 #face.dot::after { content: ''; position: absolute; top: 0; right: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--dot);
   box-shadow: 0 0 0 2px #0a0809, 0 0 8px #ff4a3a88; }
-/* The shrine buff under the health bar: its colour, what it does, and a bar showing the kills left. */
-#buff { display: none; position: relative; isolation: isolate; width: min(260px, 100%); padding: 3px 8px; border-radius: 2px; font-size: 12px; font-weight: 700;
+/* The shrine buff under his bars: its colour, its name, and a bar showing the kills left. */
+#buff { display: none; position: relative; isolation: isolate; width: 100%; padding: 2px 6px; border-radius: 2px; font-size: 11px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis;
   overflow: hidden; background: #000a; border: 1px solid var(--c, #fff); color: var(--text); text-shadow: 0 1px 2px #000; }
 #buff.on { display: block; }
 #buff::before { content: ''; position: absolute; inset: 0; width: calc(var(--left, 1) * 100%); background: var(--c, #fff); opacity: .28; z-index: -1; }

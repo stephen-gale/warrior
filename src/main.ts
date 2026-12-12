@@ -985,9 +985,9 @@ async function start() {
     const gk = `${state.givers.map(g => `${g.quest}:${g.status}`).join(',')}:${state.boss}`;
     if (now - goalAt > 250 || goalQuest !== gk) { goal = objective(state); goalAt = now; goalQuest = gk; }
     view.pointTo(guideOn() ? goal : null, state.phase === 'dead'); // (the waypoint arrow, if switched on in Settings)
-    // The shrine buff and how many kills it has left.
+    // The shrine buff under his bars: its name (Power, Frenzy, Warding, Storms) and how many kills it has left.
     buffEl.classList.toggle('on', !!state.buff);
-    if (state.buff) { buffEl.dataset.kind = state.buff.kind; const k = Math.max(0, state.buff.kills); buffEl.textContent = `${SHRINE_NAMES[state.buff.kind].text} · ${k} kill${k === 1 ? '' : 's'} left`; buffEl.style.setProperty('--left', String(k / SHRINE.kills)); }
+    if (state.buff) { buffEl.dataset.kind = state.buff.kind; const k = Math.max(0, state.buff.kills); buffEl.textContent = `${SHRINE_NAMES[state.buff.kind].name.replace(/^Shrine of /, '')} · ${k} left`; buffEl.style.setProperty('--left', String(k / SHRINE.kills)); }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
