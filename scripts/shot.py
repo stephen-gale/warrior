@@ -206,6 +206,12 @@ with sync_playwright() as p:
     pg.click('#go'); pg.wait_for_function('!document.body.classList.contains("menu")', timeout=60000); pg.wait_for_timeout(1500)
     pg.evaluate("__set(s => { s.enemies = [{ id: 990, type: 'goblin', level: 1, camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x + 1.5, z: s.player.pos.z - 4 }, knock: { x: 0, z: 0 }, facing: 0, hp: 400, maxHp: 560, state: 'stunned', t: 99, cd: 99, token: false, orbit: 1, slow: 0, bleed: 3, bleedT: 2, bleedDmg: 3, sunderT: 15 }]; })")
     pg.wait_for_timeout(400); pg.screenshot(path='shots/rend.png')
+    # Reopening with a run saved: straight back in (no loading card left up, no errors).
+    pg.evaluate("__set(s => { s.enemies = []; })"); pg.wait_for_timeout(300)
+    pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); pg.reload(); pg.wait_for_timeout(6000)
+    back = pg.evaluate("!document.getElementById('overlay').classList.contains('on') && !!window.__game && __game().phase === 'fight'")
+    print('reopened straight into the run:', back); pg.screenshot(path='shots/reopen.png')
+    if not back: errors.append('reopening with a run saved did not go straight back in')
     print('page errors:', errors or 'none')
     b.close()
 srv.shutdown()

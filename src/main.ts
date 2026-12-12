@@ -347,7 +347,7 @@ async function start() {
     prev = state; view.reset(state); view.dress(profile.worn, state.style);
     document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden');
     // Straight back in (as WoW's logging back in), unless something's fighting him: then the pause menu, to choose when.
-    if (fighting()) { paused = true; pauseMenu(); } else { paused = false; last = performance.now(); }
+    if (fighting()) { paused = true; pauseMenu(); } else { paused = false; overlay.classList.remove('on', 'page'); } // (the loading card goes; the frame clock starts below, after this runs at load)
   };
   /** Whether anything's fighting him (not just standing about at its camp, or walking home). */
   const fighting = () => state.enemies.some(e => !['lying', 'spawn', 'idle', 'home', 'dead'].includes(e.state));
