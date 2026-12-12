@@ -42,7 +42,7 @@ streamed in 16 m chunks; camps fill a rift bar that summons the Chieftain, whose
 only for now (the Mage is recorded in `docs/mage.md`). Scenery: KayKit Forest Nature Pack (trees, bushes, rocks,
 grass), Medieval Hexagon (camps, the edge), Dungeon Remastered (the ruins).
 
-- **Home:** the character's level, **Start run**, the **run level** (arrows), **Character** (gear and bag) and
+- **Home:** the character's level, **New town** (starts a run), the **run level** (arrows), **Character** (gear and bag) and
   **Talents** (with a badge for points to spend); a gear for Settings (Stats: time played in runs and enemies
   defeated, more tracked in `src/ui/stats.ts`; and Credits).
 
@@ -90,6 +90,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-12 | Home's **Start run** is now **New town**, and the pause menu's Exit run is **Leave town**. |
 | 2026-12-12 | **Character names**: a new character is named after picking its class (a random name to start from, a die to roll another, or type your own, up to 16 letters). The name shows on the home screen, the Character screen, his frame and the Change character rows, each with an Edit button to rename. Characters from before names go by their class till renamed. |
 | 2026-12-12 | A quest handed in, the next comes from a **different townsperson**, picked at random from six giver spots about the square (three giving quests at a time). |
 | 2026-12-12 | **Back in at once**: reopening the game (or returning to it) carries straight on with the run, with no pause menu unless something's fighting you; new versions load between runs, never mid-run. |

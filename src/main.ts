@@ -69,7 +69,7 @@ const roman = (n: number) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VII
 const STATS_ICON = gameIcon('stats'), SETTINGS_ICON = gameIcon('settings');
 const SPEAKER = (off: boolean) => gameIcon(off ? 'muted' : 'sound');
 
-/** Start run's icon: two crossed swords. */
+/** New town's icon: two crossed swords. */
 const SWORDS = gameIcon('start', 'swords');
 /** HTML-safe text (names are typed in). */
 const esc = (t: string) => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -392,7 +392,7 @@ async function start() {
   const xpBar = () => profile.level >= MAX_LEVEL ? '' : `<div class="bar lvlbar"><i style="width:${profile.xp / xpToNext(profile.level) * 100}%"></i></div>`;
   /** An item's name in its rarity's colour (green, or blue for the Chieftain's rares). */
   const green = (it: Item) => `<b class="${it.rarity ?? 'green'}">${it.name}</b>`;
-  // Home: the character's level, Start run, the run level, Character and Talents; Stats top right.
+  // Home: the character's level, New town (start a run), the run level, Character and Talents; Stats top right.
   /** `swap`: only the run level changed (the chevrons), so redraw in place and move just its text. */
   const title = (swap = false) => {
     if (updateReady) { location.reload(); return; } // (a newer version: loaded now, between runs)
@@ -403,7 +403,7 @@ async function start() {
     // The run level switcher only shows once there's more than one level to pick from.
     const levels = canDown || canUp;
     show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><div class="home"><img class="logo" src="${import.meta.env.BASE_URL}logo.webp" alt=""><h1>Farstead</h1><div class="char"><b class="cname">${esc(nameOf(profile))}</b>Level ${profile.level} ${CLASS_NAMES[profile.cls]}${xpBar()}</div></div>
-      <button id="go" class="start">${SWORDS}<span>Start run</span></button>
+      <button id="go" class="start">${SWORDS}<span>New town</span></button>
       ${levels ? `<div class="runlevel${swap ? ' swap' : ''}"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
         <div><b>Run ${roman(rl)}</b><small class="con ${con(questLevel(rl), profile.level)}">Level ${RUN.level(rl)}–${RUN.level(rl) + MOB.band}</small></div>
         <button id="rlup" class="arrow" ${canUp ? '' : 'disabled'} aria-label="Raise run level">›</button></div>` : ''}
@@ -782,7 +782,7 @@ async function start() {
     show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><button id="pstats" class="corner right" aria-label="Settings">${SETTINGS_ICON}</button><h1>Paused</h1>
       <div class="runlevel"><div><b>Run ${roman(state.runLevel)}</b><small class="con ${con(questLevel(state.runLevel), state.level)}">Level ${RUN.level(state.runLevel)}–${RUN.level(state.runLevel) + MOB.band}</small></div></div><button id="resume">Resume</button>
       <button id="charbtn" class="alt${profile.upgrade || free > 0 ? ' dot' : ''}">Character</button>
-      <button id="quit" class="alt">Exit run</button>`);
+      <button id="quit" class="alt">Leave town</button>`);
     $('mute').addEventListener('click', toggleMute);
     $('pstats').addEventListener('click', () => settingsScreen('pause'));
     $('charbtn').addEventListener('click', () => characterScreen('pause'));

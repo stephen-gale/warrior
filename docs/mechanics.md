@@ -50,7 +50,7 @@ stats. Everything is saved in the browser (`warrior-character`).
   off hand), otherwise into the inventory; with it full they're lost ("Bag full"; the summary says how many).
 
 ## Run levels
-Shown in Roman numerals (Run II), so they're never confused with the character's level. Picked under Start run
+Shown in Roman numerals (Run II), so they're never confused with the character's level. Picked under New town
 with the arrows (shown once more than one is open); reaching the level that opens the next says so in the level-up banner ("Run II unlocked"). Each is a band of **mob levels** (Run I's mobs, levels 1–5, have 70% of the health and damage, to learn on) (Run I: 1–5, Run II: 6–10, III: 12–16, IV: 18–22, V: 24–28; shown under it,
 coloured by how the band's middle compares with your level) and drops better greens. Run level N (up to **5**) opens once your character reaches level
 its own lowest level, **6 × (N − 1)** (6, 12, 18, 24), and nothing else, so you move up only after a good deal of progress. You can always go back
@@ -132,7 +132,7 @@ down.
   the tavern's door (a short fade while the town comes in). **No cooldown.** Moving, attacking, an ability, tapping an
   enemy stops it ("Interrupted"); each hit you take sets it back 1 s. It takes you off the horse and
   turns auto attack off. A cast bar shows over his head.
-- **The run goes on** until you fall or quit (pause → Exit run); either way a summary shows the quests completed, time,
+- **The run goes on** until you fall or quit (pause → Leave town); either way a summary shows the quests completed, time,
   enemies defeated (and of each type), XP gained and the greens found.
 - **Greens:** a cleared camp drops one **10%** of the time (camps no longer count towards anything else). It flies up out of the camp in an arc, trailing green light
   across the sky, and lands up to 2.5 m away under a tall green beam; walk within **2.6 m** to pick it up.
