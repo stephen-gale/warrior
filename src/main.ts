@@ -14,7 +14,7 @@ import { canTake, giverAt, setStyle, newGame, objective, objectives, questDef, s
 import { WORLD_SEED, cellProps, zone } from './engine/world';
 import { ABILITIES, CLASS_ABILITIES, PASSIVES, ENEMY_NAMES, GCD, HEARTH, isBoss, MOUNT_LEVEL, STYLE_LEVEL, TICK, type AbilityId, type EnemyType, type Weapon } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
-import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellAll, against } from './ui/profile';
+import { BAG_SIZE, NAME_MAX, absorb, addItem, buildOf, cleanName, compare, discard, equip, loadProfile, nameOf, nextRun, randomName, saveProfile, sellAll, against } from './ui/profile';
 import { itemIcon, slotIcon } from './ui/itemIcons';
 import { ICON_AUTHORS, gameIcon } from './ui/gameIcons';
 import { Face, Portrait, TargetFace } from './ui/portrait';
@@ -31,7 +31,7 @@ import { GIVER_SPOTS, inTown } from './engine/town';
 import { applyBundle, isNewer, lastPushedAt, onSync, pullBundle, pushNow, type SyncResult } from './ui/cloud';
 import { checkToken, getToken, setToken } from './ui/github';
 import { clearRun, loadRun, saveRun, type RunSave } from './ui/runSave';
-import { characters, deleteCharacter, isStale, newCharacter, selectCharacter } from './ui/roster';
+import { characters, deleteCharacter, isStale, newCharacter, renameCharacter, selectCharacter } from './ui/roster';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('game');
@@ -71,6 +71,10 @@ const SPEAKER = (off: boolean) => gameIcon(off ? 'muted' : 'sound');
 
 /** Start run's icon: two crossed swords. */
 const SWORDS = gameIcon('start', 'swords');
+/** HTML-safe text (names are typed in). */
+const esc = (t: string) => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+/** A die (roll another name). */
+const DICE_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.6"/><circle cx="15.5" cy="8.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="8.5" cy="15.5" r="1.6"/><circle cx="15.5" cy="15.5" r="1.6"/></svg>`;
 /** A close cross (top right of a screen). */
 const CLOSE_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 4.2 12 10.6l6.4-6.4 1.4 1.4-6.4 6.4 6.4 6.4-1.4 1.4-6.4-6.4-6.4 6.4-1.4-1.4 6.4-6.4-6.4-6.4z"/></svg>`;
 /** The Hearthstone: a smooth grey-blue stone with a glowing rune on it (our own drawing). */
@@ -398,7 +402,7 @@ async function start() {
     const canDown = rl > 1, canUp = !!nx && runOpen(nx.n, profile.level);
     // The run level switcher only shows once there's more than one level to pick from.
     const levels = canDown || canUp;
-    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><div class="home"><img class="logo" src="${import.meta.env.BASE_URL}logo.webp" alt=""><h1>Farstead</h1><div class="char">Level ${profile.level} ${CLASS_NAMES[profile.cls]}${xpBar()}</div></div>
+    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><div class="home"><img class="logo" src="${import.meta.env.BASE_URL}logo.webp" alt=""><h1>Farstead</h1><div class="char"><b class="cname">${esc(nameOf(profile))}</b>Level ${profile.level} ${CLASS_NAMES[profile.cls]}${xpBar()}</div></div>
       <button id="go" class="start">${SWORDS}<span>Start run</span></button>
       ${levels ? `<div class="runlevel${swap ? ' swap' : ''}"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
         <div><b>Run ${roman(rl)}</b><small class="con ${con(questLevel(rl), profile.level)}">Level ${RUN.level(rl)}–${RUN.level(rl) + MOB.band}</small></div>
@@ -456,7 +460,7 @@ async function start() {
     const armourCut = Math.round((1 - defence(s, s.level)) * 100);
     show(`<button id="chclose" class="corner right" aria-label="Close">${CLOSE_ICON}</button><h1>Character</h1>
       <div class="doll"><div class="col">${LEFT.map(sl => slot(sl)).join('')}</div>
-        <div class="figure"><canvas class="knight" id="doll3d"></canvas><b>Level ${s.level}</b>${xpBar()}</div>
+        <div class="figure"><canvas class="knight" id="doll3d"></canvas><b class="cname">${esc(nameOf(profile))}</b><b>Level ${s.level}</b>${xpBar()}</div>
         <div class="col">${RIGHT.map(sl => slot(sl)).join('')}</div></div>
       <div class="wslots">${WEAPON_ROW[profile.cls].filter(sl => (sl !== 'two' || profile.level >= STYLE_LEVEL.two) && (sl !== 'off' || profile.level >= STYLE_LEVEL.dual) && (sl !== 'quiver' || profile.level >= QUIVER_LEVEL) || profile.worn[sl]).map(sl => { const st = profile.cls === 'knight' ? STYLE_OF[sl] : undefined, can = !!st && stylesOf(s.kit, s.level).includes(st);
         return `<div class="wstyle${STYLE_USES[profile.cls][style].includes(sl) ? ' on' : ''}"><small>${SLOT_NAMES[sl]}</small><div>${slot(sl, 52)}</div>${st ? `<button class="equip${st === style ? ' using' : ''}" data-style="${st}" ${can && st !== style ? '' : 'disabled'}>${st === style ? 'Equipped' : 'Equip'}</button>` : ''}</div>`; }).join('')}</div>
@@ -669,7 +673,7 @@ async function start() {
     const rows = characters();
     show(`<h1>Change character</h1><button id="cnew">New character</button>
       <div class="chars">${rows.map(r => `<button class="charrow alt${r.active ? ' on' : ''}" data-id="${r.id}">
-        ${gameIcon(`cls_${r.cls}`, 'clsicon')}<b>Level ${r.level} ${CLASS_NAMES[r.cls]}</b><span>Item level ${r.itemLevel ?? '—'}</span><span>${formatTime(r.played)}</span>
+        ${gameIcon(`cls_${r.cls}`, 'clsicon')}<b>${esc(nameOf(r))}<small>Level ${r.level} ${CLASS_NAMES[r.cls]}</small></b><span>Item level ${r.itemLevel ?? '—'}</span><span>${formatTime(r.played)}</span>${deleting ? '' : `<i class="edit" data-id="${r.id}" role="button" aria-label="Edit name">Edit</i>`}
         ${deleting ? `<i class="bin" data-id="${r.id}" aria-label="Delete">${gameIcon('trash')}</i>` : ''}</button>`).join('')}</div>
       <button id="cdel" class="alt">${deleting ? 'Done' : 'Delete character'}</button><button id="back">Back</button>
       ${asking ? `<div class="confirm"><div><h2>Are you sure?</h2><button id="cyes" class="danger">Delete</button><button id="cno" class="alt">Cancel</button></div></div>` : ''}`, true, refresh);
@@ -680,6 +684,7 @@ async function start() {
     for (const el of overlay.querySelectorAll<HTMLElement>('.charrow')) el.addEventListener('click', e => {
       const id = el.dataset.id!;
       if (deleting) { if ((e.target as HTMLElement).closest('.bin')) charactersScreen(true, id, true); return; }
+      if ((e.target as HTMLElement).closest('.edit')) { const r = rows.find(x => x.id === id)!; askName(nameOf(r), r.cls, name => { if (r.active) { profile.name = name; saveProfile(profile); } else renameCharacter(id, name); charactersScreen(false, null, true); }); return; }
       if (el.classList.contains('on')) { title(); return; }
       saveStats(); selectCharacter(id); reload();
     });
@@ -697,7 +702,26 @@ async function start() {
     const BLURB: Record<ClassId, string> = { knight: 'Plate · Strength · melee', archer: 'Leather · Agility · bow' };
     show(`<h1>New character</h1><div class="classes">${CLASSES.map(c => `<button class="classpick alt" data-cls="${c}">${gameIcon(`cls_${c}`)}<b>${CLASS_NAMES[c]}</b><small>${BLURB[c]}</small></button>`).join('')}</div><button id="back" class="alt">Back</button>`);
     $('back').addEventListener('click', () => charactersScreen());
-    for (const el of overlay.querySelectorAll<HTMLElement>('.classpick')) el.addEventListener('click', () => { saveStats(); newCharacter(el.dataset.cls as ClassId); freezeStats(); location.reload(); });
+    for (const el of overlay.querySelectorAll<HTMLElement>('.classpick')) el.addEventListener('click', () => nameScreen(el.dataset.cls as ClassId));
+  };
+  /** New character, then: a name (a random one to start from; edit it, or roll another). */
+  const nameScreen = (cls: ClassId, name = randomName(cls)) => {
+    show(`<h1>Name your ${CLASS_NAMES[cls]}</h1><div class="namerow"><input id="cname" maxlength="${NAME_MAX}" value="${esc(name)}" autocomplete="off" spellcheck="false" aria-label="Name"><button id="croll" class="alt" aria-label="Another name">${DICE_ICON}</button></div>
+      <button id="cmake">Create</button><button id="back" class="alt">Back</button>`, false, true);
+    const input = $('cname') as HTMLInputElement;
+    $('croll').addEventListener('click', () => { input.value = randomName(cls, input.value); });
+    $('back').addEventListener('click', () => classScreen());
+    $('cmake').addEventListener('click', () => { saveStats(); newCharacter(cls, cleanName(input.value) || randomName(cls)); freezeStats(); location.reload(); });
+  };
+  /** Change a name: a box over the screen, Save or Cancel. */
+  const askName = (now: string, cls: ClassId, done: (name: string) => void) => {
+    const box = document.createElement('div'); box.className = 'confirm';
+    box.innerHTML = `<div><h2>Name</h2><div class="namerow"><input id="rname" maxlength="${NAME_MAX}" value="${esc(now)}" autocomplete="off" spellcheck="false" aria-label="Name"><button id="rroll" class="alt" aria-label="Another name">${DICE_ICON}</button></div><button id="rsave">Save</button><button id="rno" class="alt">Cancel</button></div>`;
+    overlay.appendChild(box);
+    const input = box.querySelector('input')!;
+    box.querySelector('#rroll')!.addEventListener('click', () => { input.value = randomName(cls, input.value); });
+    box.querySelector('#rno')!.addEventListener('click', () => box.remove());
+    box.querySelector('#rsave')!.addEventListener('click', () => { const n = cleanName(input.value); box.remove(); if (n) done(n); });
   };
   onSync(() => {});
   /** Stats: two tabs, this character's and the account's (every character rolled up, kept after one is deleted). */
@@ -899,7 +923,7 @@ async function start() {
     const p = state.player, hp = Math.max(0, p.hp);
     hpFill.style.width = `${hp / p.maxHp * 100}%`; hpText.textContent = `${Math.ceil(hp)} / ${p.maxHp}`;
     hpFill.parentElement!.classList.toggle('low', hp < p.maxHp * 0.3);
-    lvl.textContent = String(state.level); refreshFace(); $('pname').textContent = CLASS_NAMES[CLS];
+    lvl.textContent = String(state.level); refreshFace(); $('pname').textContent = nameOf(profile);
     $('face').classList.toggle('dot', freePoints() > 0 || !!profile.upgrade); // (the portrait opens the Character screen, where both are)
     xpFill.style.width = `${state.xp / xpToNext(state.level) * 100}%`;
     // The quest log, and what each giver has over their head.

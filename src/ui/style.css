@@ -517,7 +517,7 @@ body.menu #guide { display: none; }
 /* Characters: a row each (level, average item level, time played), the one in play edged in gold; a bin on each while
    deleting, and the confirmation over it all. */
 #overlay .chars { display: flex; flex-direction: column; gap: 8px; width: 300px; }
-#overlay button.charrow { position: relative; width: 100%; min-height: 56px; display: grid; grid-template-columns: auto 1.3fr 1fr 1fr; align-items: center; gap: 6px;
+#overlay button.charrow { position: relative; width: 100%; min-height: 56px; display: grid; grid-template-columns: auto 1.5fr 1fr 0.8fr auto; align-items: center; gap: 6px;
   padding: 0 12px; text-transform: none; letter-spacing: 0; font: 500 14px var(--body); text-align: left; }
 #overlay button.charrow b { font: 700 15px var(--title); color: var(--gold); }
 #overlay button.charrow span:last-of-type { text-align: right; }
@@ -557,3 +557,15 @@ body.menu #guide { display: none; }
 
 /* Settings: which copy of the game this is and when it was built (to tell an old cached one from the latest). */
 #overlay .build { margin-top: 10px; font-size: 12px; color: var(--muted, #9a8f7a); text-align: center; }
+
+/* Names: on the home screen, the Character screen and the Change character rows; typed in when a character's made. */
+.cname { font: 700 22px var(--title); color: var(--gold); letter-spacing: .06em; text-transform: none; }
+.figure b.cname { font-size: 20px; }
+#overlay button.charrow b small { display: block; font: 600 12px var(--body); color: var(--muted); letter-spacing: 0; text-transform: none; }
+#overlay button.charrow b { text-align: left; overflow: hidden; text-overflow: ellipsis; }
+#overlay .charrow .edit { min-width: 44px; min-height: 36px; display: grid; place-items: center; padding: 0 8px; font: 700 12px var(--title); font-style: normal; letter-spacing: .08em; color: var(--gold); border: 1px solid var(--bronze); border-radius: 3px; background: #0006; }
+#overlay .namerow { display: flex; gap: 8px; align-items: center; width: min(320px, 86vw); margin: 0 auto 14px; }
+#overlay .namerow input { flex: 1; min-width: 0; height: 48px; padding: 0 12px; font: 700 20px var(--title); color: var(--text); background: #0e0c0f; border: 1px solid var(--bronze-hi); border-radius: 3px; text-align: center; }
+#overlay .namerow input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 8px #e3c07a55; }
+#overlay .namerow button { flex: none; min-width: 48px; width: 48px; min-height: 48px; height: 48px; padding: 0; display: grid; place-items: center; }
+#overlay .namerow button svg { width: 26px; height: 26px; fill: currentColor; }

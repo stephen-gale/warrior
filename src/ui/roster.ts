@@ -34,18 +34,18 @@ export const isStale = () => { const now = activeId(); return !!(mine && now && 
 const save = (r: Roster) => { mine = r.active; write(ROSTER_KEY, JSON.stringify(r)); markSaved(true); };
 
 /** What a character row shows. */
-export interface CharacterRow { id: string; active: boolean; cls: 'knight' | 'archer'; level: number; itemLevel: number | null; played: number }
+export interface CharacterRow { id: string; active: boolean; cls: 'knight' | 'archer'; name: string | null; level: number; itemLevel: number | null; played: number }
 
 function summary(id: string, active: boolean, character: string | null, stats: string | null): CharacterRow {
-  let level = 1, itemLevel: number | null = null, played = 0, cls: CharacterRow['cls'] = 'knight';
+  let level = 1, itemLevel: number | null = null, played = 0, cls: CharacterRow['cls'] = 'knight', name: string | null = null;
   try {
-    const p = JSON.parse(character ?? '{}') as { level?: number; cls?: string; worn?: Record<string, { level: number }> };
-    level = p.level ?? 1; if (p.cls === 'archer') cls = 'archer';
+    const p = JSON.parse(character ?? '{}') as { level?: number; cls?: string; name?: string; worn?: Record<string, { level: number }> };
+    level = p.level ?? 1; if (p.cls === 'archer') cls = 'archer'; name = p.name?.trim() || null;
     const items = Object.values(p.worn ?? {});
     if (items.length) itemLevel = Math.round(items.reduce((a, it) => a + it.level, 0) / items.length);
   } catch { /* defaults */ }
   try { played = (JSON.parse(stats ?? '{}') as { timePlayed?: number }).timePlayed ?? 0; } catch { /* none */ }
-  return { id, active, cls, level, itemLevel, played };
+  return { id, active, cls, name, level, itemLevel, played };
 }
 
 /** Every character, the one in play first, then oldest first. */
@@ -69,7 +69,14 @@ const bring = (r: Roster, id: string | null) => {
 
 /** Start a new level-1 character of a class (the current one is kept): stored as just its class till it's first loaded
  *  (profile.ts gives it its class's starting gear). */
-export function newCharacter(cls: 'knight' | 'archer' = 'knight') { const r = load(); stash(r); bring(r, null); write(LIVE.character, JSON.stringify({ cls })); save(r); }
+export function newCharacter(cls: 'knight' | 'archer' = 'knight', name?: string) { const r = load(); stash(r); bring(r, null); write(LIVE.character, JSON.stringify({ cls, name })); save(r); }
+
+/** Rename a character waiting in the roster (the one in play is renamed through its profile). */
+export function renameCharacter(id: string, name: string) {
+  const r = load(), c = r.chars[id];
+  if (!c) return;
+  try { c.character = JSON.stringify({ ...(JSON.parse(c.character ?? '{}') as object), name }); save(r); } catch { /* left as it was */ }
+}
 
 /** Play another character. */
 export function selectCharacter(id: string) {

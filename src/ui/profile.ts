@@ -17,7 +17,22 @@ export interface Profile {
   rageAbility?: RageAbility; // which rage ability sits in the fourth slot (Whirlwind, the only one for now)
   upgrade?: boolean; // an item better than what's worn has gone in the bag since the Character screen was last open (the dot)
   style?: Style; // the fighting style last used (a run starts in it if its weapons are still worn)
+  name?: string; // the character's name (chosen when made; editable on the Change character screen)
 }
+
+/** The longest a name may be. */
+export const NAME_MAX = 16;
+/** Names to start from (our own, medieval-sounding): his for the Knight, hers for the Archer. */
+const NAMES: Record<ClassId, string[]> = {
+  knight: ['Aldric', 'Bram', 'Cedric', 'Doran', 'Edwin', 'Gareth', 'Godric', 'Roland', 'Osric', 'Tristan', 'Leofric', 'Alaric', 'Bertram', 'Corwin', 'Darian', 'Rowan', 'Halden', 'Wystan', 'Torvald', 'Emrys', 'Kenric', 'Aldous', 'Merrick', 'Sigurd'],
+  archer: ['Elowen', 'Lyra', 'Maren', 'Wren', 'Sylvi', 'Ashlin', 'Brynn', 'Kestra', 'Isolde', 'Tamsin', 'Ysolde', 'Faela', 'Seren', 'Ailith', 'Rhosyn', 'Liesl', 'Nessa', 'Orla', 'Wynne', 'Eira', 'Saoirse', 'Thea', 'Mirren', 'Aveline'],
+};
+/** A random name for a new character of a class (not `not`, the one just shown). */
+export const randomName = (cls: ClassId, not = '') => { const l = NAMES[cls].filter(n => n !== not); return l[Math.floor(Math.random() * l.length)]; };
+/** A name as typed, tidied: trimmed, spaces squeezed, at most NAME_MAX letters. */
+export const cleanName = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+/** What a character's called (one from before names: their class). */
+export const nameOf = (p: { name?: string | null; cls: ClassId }) => p.name?.trim() || (p.cls === 'archer' ? 'Archer' : 'Knight');
 
 const fresh = (cls: ClassId = 'knight'): Profile => ({ cls, level: 1, xp: 0, talents: {}, worn: starterGear(cls), bag: [], nextItem: 3, runLevel: 1 }); // (a poor sword and shield, or dagger and bow)
 

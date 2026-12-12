@@ -90,6 +90,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-12 | **Character names**: a new character is named after picking its class (a random name to start from, a die to roll another, or type your own, up to 16 letters). The name shows on the home screen, the Character screen, his frame and the Change character rows, each with an Edit button to rename. Characters from before names go by their class till renamed. |
 | 2026-12-12 | A quest handed in, the next comes from a **different townsperson**, picked at random from six giver spots about the square (three giving quests at a time). |
 | 2026-12-12 | **Back in at once**: reopening the game (or returning to it) carries straight on with the run, with no pause menu unless something's fighting you; new versions load between runs, never mid-run. |
 | 2026-12-12 | Idle camp mobs walk further: each stroll goes 2.5–7 m from their spot (was up to 2.8 m). |
