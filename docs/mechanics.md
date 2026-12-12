@@ -336,9 +336,9 @@ in units of a normal swing (43 at level 1): ×1 with a shield, ×1.3 two-handed,
 
 | Ability | Level | Rage | Effect |
 |---|---|---|---|
-| Heroic Strike | 2 | 15 | On next swing (its button pulses red till then; the swing's trail burns red, with red slashes down): the next main-hand swing hits for +0.9 units more; that swing gives no rage. Not on the GCD |
+| Heroic Strike | 2 | 15 | A blow of its own at once (the trail burns red, with red slashes down): a main-hand swing for +0.9 units more, at a target in reach; it gives no rage. On the GCD; the swing timer carries on |
 | Charge | 1 | +15 | His first move, the rage builder: costs none, gives 15 (from level 2, when there's Heroic Strike to spend it on). Rushes an enemy up to 14 m away (however close) at 24 m/s (invulnerable), 30 damage and a 1.1 s stun to everything within 1.6 m of the impact; starts auto attack. 5 s cooldown |
-| Cleave | 4 | 20 | On next swing (pulses green; a green trail and a wide green sweep): the next main-hand swing hits two enemies within 2.6 m for +0.4 units more; that swing gives no rage. Not on the GCD |
+| Cleave | 4 | 20 | A blow of its own at once (a green trail and a wide green sweep): a main-hand swing at two enemies within 2.6 m for +0.4 units more; it gives no rage. On the GCD |
 | Rend | 6 | 10 | A bleed on your target (Rend's icon as a debuff over its health bar while it lasts): 3 ticks of 0.4 units, the first at once, then every 3 s |
 | Sunder Armour | 8 | 0 | A passive (no button): every Heroic Strike cracks its target's armour: it takes 15% more from everything for 20 s (its icon a debuff over its health bar; a fresh one starts it again) |
 | Overpower | 12 | 5 | Ready once your target dodges or parries (it keeps till used): 1.6 units, +25% chance to crit |
@@ -353,8 +353,10 @@ in units of a normal swing (43 at level 1): ×1 with a shield, ×1.3 two-handed,
 - **Debuffs** (Rend, Sunder Armour) show as their icons in a row over the enemy's health bar, in the order they went
   on.
 - **Fighting styles** are learned too: **two-handed at level 10**, **dual wield at level 16**. **The horse** at level 20.
-- Pressing Heroic Strike or Cleave again changes which is queued; the rage is paid when the swing lands (not if you
-  can't afford it then).
+- **No on-next-attack moves**: every ability goes off at once, on the global cooldown, paid when used. Its button is lit
+  only with the rage (or Focus) for it **and an enemy in range** (in reach for the Knight's blows, Thunder Clap's radius,
+  Charge's range, bow range for the Archer's shots; Frost Trap any time), dim otherwise; used, it glows and throws out a
+  ring in its own colour.
 
 ## Archer
 The second class: a separate character (Change character → New character → Knight or Archer), with her own level, gear, bag
@@ -366,16 +368,16 @@ bar and rules, its own colour). Drawn with the KayKit Rogue: her hood is her hel
   standing** (a casual game: no stopping to shoot), every 2 s × the weapon's speed, each for 47.8 × the same (the same
   damage a second as a one-handed swing). It starts by itself at an enemy fighting her anywhere in range (or one
   tapped); she loses a target past 20 m. An arrow can be dodged, and gives Focus as a swing gives rage.
-- Her moves (but Arcane Shot and Multi-Shot, on her next Auto Shot) are instant shots at her target anywhere in range
+- Her moves are instant shots at her target anywhere in range
   (moving or not; they can be dodged, as the Knight's blows), in units of a normal swing (43), each worth about what
   its Knight twin is for the same rage. **Concussive Shot is her big button** (her first move, the Focus builder, as Charge is the Knight's); **Rapid Fire** and **Kill Shot** pop up over her head as
   long as they can be used.
 
 | Ability | Level | Rage | Effect |
 |---|---|---|---|
-| Arcane Shot | 2 | 15 | As Heroic Strike: on her next Auto Shot (its button pulses till then; paid then, or a plain shot if she's short), that arrow hits for +0.9 units more; it gives no Focus. Not on the GCD |
+| Arcane Shot | 2 | 15 | As Heroic Strike: an arrow of its own at once, the shot +0.9 units more; it gives no Focus. On the GCD |
 | Concussive Shot | 1 | +15 | As Charge: costs none, gives 15 Focus (from level 2). 0.3 units, and the target does everything at 55% speed for 4 s ("Dazed"). 5 s cooldown |
-| Multi-Shot | 4 | 20 | As Cleave: on her next Auto Shot, an arrow each at her target and the 2 nearest others within 7 m of it, each 80% of the shot (about what Cleave gives); no Focus. Not on the GCD |
+| Multi-Shot | 4 | 20 | As Cleave: at once, an arrow each at her target and the 2 nearest others within 7 m of it, each 80% of the shot (about what Cleave gives); no Focus. On the GCD |
 | Poison Sting | 6 | 10 | Poison on her target (its icon as a debuff): 3 ticks of 0.4 units, the first at once, then every 3 s |
 | Hunter's Mark | 8 | 0 | A passive (no button), as Sunder Armour: every Arcane Shot marks its target: it takes 15% more from everything for 20 s (its icon a debuff) |
 | Piercing Shots | 10 | 0 | A passive (no button; her twin of two-handed's swings hitting another): each Auto Shot arrow carries on through its target into the next enemy it meets, for half |

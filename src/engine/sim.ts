@@ -240,6 +240,19 @@ function updateHearth(s: State, hp0: number, ev: GameEvent[]) {
   p.pos = to; p.vel = { x: 0, z: 0 }; p.auto = false; p.target = null; p.next = null;
 }
 
+/** Whether an ability has an enemy in range to use it on (its button lit, rage or Focus permitting): in reach for the
+ *  Knight's blows, Thunder Clap's radius for it, Charge's range (not too close) for it, bow range for the Archer's
+ *  shots; Frost Trap any time. */
+export function inRangeFor(s: State, id: AbilityId): boolean {
+  const p = s.player, m = mods(s);
+  const near = (r: number, min = 0) => s.enemies.some(e => { const d = len(sub(e.pos, p.pos)); return targetable(e) && d <= r + ENEMIES[e.type].radius && d >= min; });
+  if (id === 'trap') return true;
+  if (s.cls === 'archer') return near(RANGED.range);
+  if (id === 'charge') return near(CHARGE.range + (WEAPON_TYPES[m.weapon].reach ? 3 : 0), CHARGE.min);
+  if (id === 'thunderclap') return near(ABILITIES.thunderclap.radius);
+  return near(m.reach + PLAYER.radius + 0.5);
+}
+
 /** Advance one tick. */
 export function step(prev: State, input: Input): { state: State; events: GameEvent[] } {
   const s: State = structuredClone(prev);
@@ -358,10 +371,18 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     const fail = () => ev.push({ type: 'noRage', id });
     if (!mm.knows(id)) { /* not learned yet: the button isn't there */ }
     else if (archer) archerAbility(s, p, id, tgt, aim, mm, attack, fail, ev);
+    else if (p.gcd > 0 || busy) { /* on the global cooldown */ }
     else if (id === 'heroic' || id === 'cleave') {
-      // On the next main-hand swing (paid then); no GCD.
-      if (p.rage < cost) fail(); else { p.next = id; attack(); ev.push({ type: 'ability', id }); }
-    } else if (p.gcd > 0 || busy) { /* on the global cooldown */ }
+      // A blow of its own straight away, on the global cooldown (paid now; the swing timer carries on as it was).
+      const t = tgt && inReach(tgt, 0.5) ? tgt : pickTarget(s, mm.reach + 1.5, aim) ?? undefined;
+      if (!t || !inReach(t, 0.5) || p.rage < cost) fail();
+      else {
+        attack(t);
+        p.rage -= cost; p.gcd = GCD; p.facing = angleOf(sub(t.pos, p.pos));
+        p.action = { kind: 'swing', hand: 'main', t: 0, target: t.id, hit: false, with: id, n: p.swings++ };
+        ev.push({ type: 'ability', id }, { type: 'swing', step: p.swings, hand: 'main', with: id });
+      }
+    }
     else if (id === 'charge') {
       const t = pickTarget(s, CHARGE.range + (WEAPON_TYPES[mm.weapon].reach ? 3 : 0), aim);
       if (p.chargeCd > 0 || !t || len(sub(t.pos, p.pos)) < CHARGE.min) fail();
@@ -400,7 +421,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   if (!archer && p.auto && tgt && p.action.kind === 'none' && inReach(tgt)) {
     const off = mm.offTime > 0 && p.offT <= 0 && p.swingT > TICK * 4;
     if (p.swingT <= 0 || off) {
-      const hand = off ? 'off' : 'main', w = hand === 'main' && (p.next === 'heroic' || p.next === 'cleave') ? p.next : 'auto';
+      const hand = off ? 'off' : 'main', w = 'auto' as const;
       p.facing = angleOf(sub(tgt.pos, p.pos));
       p.action = { kind: 'swing', hand, t: 0, target: tgt.id, hit: false, with: w, n: p.swings++ };
       if (hand === 'main') p.swingT = mm.swingTime; else p.offT = mm.offTime;
@@ -412,20 +433,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   const inRange = (e: Enemy | undefined) => !!e && len(sub(e.pos, p.pos)) <= RANGED.range + ENEMIES[e.type].radius;
   if (archer && p.auto && tgt && (p.action.kind === 'none' || p.action.kind === 'recover') && inRange(tgt) && p.shotT <= 0) {
     p.shotT = mm.shotTime;
-    // Arcane Shot or Multi-Shot, queued: on this shot, paid now (or, short of Focus, a plain shot).
-    const at: Enemy = tgt;
-    const q = p.next === 'arcane' || p.next === 'multishot' ? p.next : null;
-    const paid = !!q && p.rage >= mm.cost(q);
-    if (q) { if (paid) p.rage -= mm.cost(q); p.next = null; }
-    const loose = (e: Enemy, damage: number, ability?: Shot['ability']) =>
-      fire(s, { kind: 'arrow', mine: true, owner: 0, from: p.pos, dir: norm(sub(e.pos, p.pos)), speed: RANGED.arrow * (ability ? 1.2 : 1), damage, ability, target: ability ? e.id : undefined }, ev);
-    if (paid && q === 'arcane') loose(at, mm.shotDamage + mm.shotUnit * ABILITIES.arcane.bonus, 'arcane');
-    else if (paid && q === 'multishot') {
-      // Her target and the nearest others round it (Improved Multi-Shot: more).
-      const d = ABILITIES.multishot, near = s.enemies.filter(o => targetable(o) && o !== at && len(sub(o.pos, at.pos)) <= d.radius && inRange(o))
-        .sort((a, b) => len(sub(a.pos, at.pos)) - len(sub(b.pos, at.pos))).slice(0, mm.multiTargets - 1);
-      for (const o of [at, ...near]) loose(o, mm.shotDamage * d.share, 'multishot');
-    } else loose(at, mm.shotDamage);
+    fire(s, { kind: 'arrow', mine: true, owner: 0, from: p.pos, dir: norm(sub(tgt.pos, p.pos)), speed: RANGED.arrow, damage: mm.shotDamage }, ev);
     ev.push({ type: 'shoot' });
     if (!moving) p.facing = angleOf(sub(tgt.pos, p.pos));
   }
@@ -516,14 +524,6 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
 function archerAbility(s: State, p: Player, id: AbilityId, tgt: Enemy | undefined, aim: number, mm: ReturnType<typeof mods>,
   attack: (e?: Enemy) => Enemy | undefined, fail: () => void, ev: GameEvent[]) {
   const cost = mm.cost(id), busy = p.action.kind !== 'none' && p.action.kind !== 'recover';
-  if (id === 'arcane' || id === 'multishot') {
-    // On her next Auto Shot (paid then), as Heroic Strike and Cleave; no GCD.
-    const inR = (e: Enemy) => len(sub(e.pos, p.pos)) <= RANGED.range + ENEMIES[e.type].radius;
-    const t = tgt && inR(tgt) ? tgt : pickTarget(s, RANGED.range, aim) ?? undefined;
-    if (p.rage < cost || !t) { fail(); return; }
-    p.next = id; attack(t); ev.push({ type: 'ability', id });
-    return;
-  }
   if (p.gcd > 0 || busy) return; // (on the global cooldown)
   if (id === 'concussive' && p.chargeCd > 0) { fail(); return; } // (Concussive Shot, as Charge: a cooldown, and it gives Focus)
   if (p.rage < cost) { fail(); return; }
@@ -541,6 +541,19 @@ function archerAbility(s: State, p: Player, id: AbilityId, tgt: Enemy | undefine
   p.rage -= cost; p.gcd = GCD;
   if (id === 'concussive') { p.chargeCd = mm.concCd; addRage(s, -ABILITIES.concussive.rage); } // (gives Focus, as Charge gives rage)
   if (id === 'rapidfire') p.rapidT = 0;
+  if (id === 'arcane' || id === 'multishot') {
+    // Arcane Shot: one hard arrow. Multi-Shot: her target and the nearest others round it (Improved Multi-Shot: more).
+    const loose = (e: Enemy, damage: number) => fire(s, { kind: 'arrow', mine: true, owner: 0, from: p.pos, dir: norm(sub(e.pos, p.pos)), speed: RANGED.arrow * 1.2, damage, ability: id, target: e.id }, ev);
+    if (id === 'arcane') loose(t, mm.shotDamage + mm.shotUnit * ABILITIES.arcane.bonus);
+    else {
+      const d = ABILITIES.multishot, near = s.enemies.filter(o => targetable(o) && o !== t && len(sub(o.pos, t.pos)) <= d.radius && inRange(o))
+        .sort((a, b) => len(sub(a.pos, t.pos)) - len(sub(b.pos, t.pos))).slice(0, mm.multiTargets - 1);
+      for (const o of [t, ...near]) loose(o, mm.shotDamage * d.share);
+    }
+    ev.push({ type: 'ability', id }, { type: 'shoot' });
+    if (!len(p.vel)) p.facing = angleOf(sub(t.pos, p.pos));
+    return;
+  }
   const shoot = (e: Enemy) => fire(s, { kind: 'arrow', mine: true, owner: 0, from: p.pos, dir: norm(sub(e.pos, p.pos)), speed: RANGED.arrow * 1.2, damage: 0, ability: id as Shot['ability'], target: e.id }, ev);
   shoot(t);
   ev.push({ type: 'ability', id }, { type: 'shoot' });
@@ -741,10 +754,9 @@ function avoided(s: State, e: Enemy, ev: GameEvent[]): boolean {
 /** An auto-attack swing landing (or Heroic Strike's or Cleave's in its place). */
 function autoHit(s: State, p: Player, e: Enemy, hand: 'main' | 'off', w: 'auto' | 'heroic' | 'cleave', ev: GameEvent[]) {
   const m = mods(s), base = hand === 'main' ? m.swingDamage : m.offDamage, dir = norm(sub(e.pos, p.pos));
-  // Heroic Strike and Cleave are paid as they land (if the rage is gone, it's a plain swing); that swing gives no rage.
-  let kind = w;
-  if (w !== 'auto') { if (p.rage >= m.cost(w)) { p.rage -= m.cost(w); p.next = null; } else { kind = 'auto'; p.next = null; } }
-  else addRage(s, RAGE.swing * (hand === 'main' ? m.swingTime : m.offTime * 0.5) * m.speed);
+  // (Heroic Strike and Cleave were paid as they were used; their blows give no rage.)
+  const kind = w;
+  if (w === 'auto') addRage(s, RAGE.swing * (hand === 'main' ? m.swingTime : m.offTime * 0.5) * m.speed);
   if (kind === 'cleave') {
     // Cleave: the target and the nearest others in reach, each the swing and a bit.
     const near = s.enemies.filter(o => targetable(o) && o !== e && len(sub(o.pos, p.pos)) <= ABILITIES.cleave.radius + ENEMIES[o.type].radius)

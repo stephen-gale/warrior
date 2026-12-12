@@ -90,6 +90,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-12 | **No on-next-attack moves**: Heroic Strike, Cleave, Arcane Shot and Multi-Shot go off at once like the rest, on the global cooldown, paid when used. Every button glows its ring colour as it's used, and is dim unless there's the rage (or Focus) **and an enemy in range**. |
 | 2026-12-12 | The shrine buff sits under his bars in his frame, shortened to the shrine's name and kills left ("Warding · 10 left"). |
 | 2026-12-12 | Run I no longer limits you to one quest at a time: all three givers' quests can be taken on every run. |
 | 2026-12-12 | The town's walls and gates are dressed as laid stone (staggered blocks in darker mortar, drawn in their shader). Out of town the Knight pulls his visor down (our own visor plate on the helmet, raised over his brow in town) and the Archer pulls her hood up (if she wears a helm); both show on his portrait too. Debuffs show under the frames' bars (the target's: Rend, Sunder Armour, Poison Sting, Hunter's Mark). |

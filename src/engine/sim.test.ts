@@ -146,21 +146,25 @@ describe('abilities', () => {
   it('learned by level: Charge 1, Heroic Strike 2, Cleave 4, Rend 6, Sunder Armour 8, Overpower 12, Thunder Clap 14, Execute 18; the horse at 20', () => {
     expect(Object.fromEntries([...ABILITY_IDS, 'sunder' as const].map(k => [k, ABILITIES[k].level]))).toEqual({ heroic: 2, charge: 1, cleave: 4, rend: 6, sunder: 8, overpower: 12, thunderclap: 14, execute: 18 });
     const s = at(ABILITIES.heroic.level - 1, ['goblin', 0, -1.4]); s.player.rage = 100;
-    expect(run(s, 5, press('heroic')).s.player.next).toBeNull();
-    expect(run(at(ABILITIES.heroic.level, ['goblin', 0, -1.4]), 1, k => ({ ability: k === 0 ? 'heroic' : null })).s.player.next).toBeNull(); // (no rage)
+    expect(run(s, 5, press('heroic')).events.some(e => e.type === 'ability')).toBe(false);
+    expect(run(at(ABILITIES.heroic.level, ['goblin', 0, -1.4]), 1, k => ({ ability: k === 0 ? 'heroic' : null })).events.some(e => e.type === 'noRage')).toBe(true); // (no rage)
     const h = at(ABILITIES.heroic.level, ['goblin', 0, -1.4]); h.player.rage = 100;
-    expect(run(h, 1, press('heroic')).s.player.next).toBe('heroic');
+    const r = run(h, 1, press('heroic'));
+    expect(r.events.some(e => e.type === 'ability' && e.id === 'heroic')).toBe(true); expect(r.s.player.gcd).toBeGreaterThan(0); // (straight away, on the global cooldown)
     expect(mods(at(19)).riding).toBe(false); expect(mods(at(MOUNT_LEVEL)).riding).toBe(true);
   });
 
-  it('Heroic Strike replaces the next main-hand swing: more damage, paid as it lands, and that swing gives no rage', () => {
+  it('Heroic Strike: a blow of its own at once (more damage), paid when used, on the global cooldown; it gives no rage', () => {
     const s = sure(at(2, ['brute', 0, -1.6])); s.enemies[0].hp = 9999; s.enemies[0].cd = 99; s.player.rage = 50;
     const r = run(s, secs(0.5), k => ({ strike: k === 0, ability: k === 0 ? 'heroic' : null }));
     const hit = r.events.find(e => e.type === 'hit') as { damage: number; kind: string };
     expect(hit.kind).toBe('heroic');
     expect(hit.damage).toBe(Math.round((AUTO.shield.damage + 43 * ABILITIES.heroic.bonus) * dealtBy(s.level - 3, s.level) * mods(s).out));
     expect(r.s.player.rage).toBeCloseTo(50 - ABILITIES.heroic.rage);
-    expect(r.s.player.next).toBeNull();
+    // Out of reach, nothing (and nothing paid).
+    const far = sure(at(2, ['brute', 0, -9])); far.player.rage = 50;
+    const f = run(far, 5, k => ({ ability: k === 0 ? 'heroic' : null }));
+    expect(f.s.player.rage).toBe(50); expect(f.events.some(e => e.type === 'noRage')).toBe(true);
     // A plain swing gives rage.
     const p = sure(at(2, ['brute', 0, -1.6])); p.enemies[0].hp = 9999; p.enemies[0].cd = 99;
     expect(run(p, secs(0.5), k => ({ strike: k === 0 })).s.player.rage).toBeCloseTo(RAGE.swing * AUTO.shield.speed);
@@ -1175,7 +1179,7 @@ describe('the Archer', () => {
     expect(mods(archer(1)).knows('concussive')).toBe(true); expect(mods(archer(1)).knows('arcane')).toBe(false);
     const s = archer(2, ['brute', 0, -10]); s.enemies[0].hp = 99999; s.player.rage = 100;
     expect(mods(s).knows('arcane')).toBe(true); expect(mods(s).knows('heroic')).toBe(false);
-    const r = run(s, secs(3), press('arcane')); // (on her next Auto Shot, paid then)
+    const r = run(s, secs(3), press('arcane')); // (at once, on the global cooldown)
     expect(r.s.player.rage).toBeLessThan(100);
     expect(r.events.some(e => e.type === 'hit' && e.id === 1 && e.kind === 'heroic')).toBe(true);
   });
@@ -1233,7 +1237,7 @@ describe('the Archer', () => {
     const s = archer(4, ['brute', 0, -8], ['goblin', 1, -9], ['goblin', -1, -9], ['goblin', 0, -10]); s.player.rage = 100;
     for (const e of s.enemies) { e.hp = 99999; e.state = 'stunned'; e.t = 99; }
     s.talents = { impMultishot: 1 }; s.fx = addFx(talentFx(s.talents, 'archer'), s.gear);
-    const r = run(s, secs(3), press('multishot')); // (on her next Auto Shot)
+    const r = run(s, secs(3), press('multishot')); // (at once)
     expect(new Set(r.events.filter(e => e.type === 'hit').map(e => (e as { id: number }).id)).size).toBe(ABILITIES.multishot.targets + 1);
   });
   it('drops: mostly her own class\'s', () => {

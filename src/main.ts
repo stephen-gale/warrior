@@ -10,7 +10,7 @@ import '@fontsource/alegreya-sans/latin-800.css';
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
 import { MAX_LEVEL, MOB, RUN, SHRINE, con, mobScale, questLevel, xpFor, type QuestDef, SHRINE_NAMES, CLASS_TALENTS, addFx, canLearn, defence, talentFx, mods, pointsAt, runOpen, spent, tierOpen, xpToNext } from './engine/talents';
 import { ARMOUR_SLOTS, CLASS_NAMES, QUIVER_LEVEL, CLASSES, KIND_NAMES, SLOT_NAMES, STAT_NAMES, STYLE_NAMES, armourType, baseLine, baseStat, gearFxOf, kitOf, onlyFor, slotsFor, statLine, statText, stylesOf, usable, type ClassId, type GearSlot, type Item, type Stat, type Style } from './engine/loot';
-import { giverAt, setStyle, newGame, objective, objectives, questDef, step } from './engine/sim';
+import { giverAt, inRangeFor, setStyle, newGame, objective, objectives, questDef, step } from './engine/sim';
 import { WORLD_SEED, cellProps, zone } from './engine/world';
 import { ABILITIES, CLASS_ABILITIES, PASSIVES, ENEMY_NAMES, GCD, HEARTH, isBoss, MOUNT_LEVEL, STYLE_LEVEL, TICK, type AbilityId, type EnemyType, type Weapon } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
@@ -86,12 +86,13 @@ const HEARTH_ICON = `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGr
 
 // Fill the buttons with their icons, and put them in their places (src/ui/layout.ts).
 let iconWeapon: Weapon = 'sword';
-/** The on-next-attack moves (Heroic Strike, Cleave; Arcane Shot, Multi-Shot) glow while they wait for the swing or
- *  shot, and always for at least QUEUE_SHOW_MS: pressed just as it was due (or to start the fight) it went off the same
- *  moment, so the glow never showed, and it seemed to come and go. */
-const ON_NEXT: AbilityId[] = ['heroic', 'cleave', 'arcane', 'multishot'];
-const QUEUE_SHOW_MS = 450;
-const queuedUntil: Partial<Record<AbilityId, number>> = {}, wasNext: Partial<Record<AbilityId, boolean>> = {};
+/** Every ability's button glows in its own colour for a moment as it's used (PRESS_SHOW_MS), throwing out rings. */
+const PRESS_SHOW_MS = 450;
+const RING: Partial<Record<AbilityId, string>> = {
+  heroic: '#ff4a2a', charge: '#f0c86a', cleave: '#3ad06a', rend: '#e0302a', thunderclap: '#5aa8ff', overpower: '#f0c86a', execute: '#f0c86a',
+  concussive: '#f0c86a', arcane: '#b478ff', multishot: '#3ad06a', sting: '#8ad040', trap: '#7fd8ff', rapidfire: '#ff9a3a', killshot: '#ff4a2a',
+};
+const pressedUntil: Partial<Record<AbilityId, number>> = {};
 function dressButtons(weapon: Weapon = 'sword') {
   for (const id of MY_IDS) {
     const el = abilityBtn[id];
@@ -875,7 +876,7 @@ async function start() {
           if (fx.slowmo) slowmo = SLOWMO.time;
           for (const e of r.events) {
             if (e.type === 'die') died();
-            if (e.type === 'ability' && ON_NEXT.includes(e.id)) queuedUntil[e.id] = performance.now() + QUEUE_SHOW_MS;
+            if (e.type === 'ability') pressedUntil[e.id] = performance.now() + PRESS_SHOW_MS;
             if (e.type === 'hurt') { document.body.classList.remove('hurt'); void document.body.offsetWidth; document.body.classList.add('hurt'); }
             if (e.type === 'levelUp') {
               // The ding: a big banner, a golden flash over the screen and a moment of slow motion.
@@ -903,7 +904,7 @@ async function start() {
               showBanner(e.name, e.label);
             }
             if (learnQueue.length && !learnOpen && !learnSoon) { learnSoon = true; setTimeout(() => { learnSoon = false; showLearned(); }, 700); } // (after the ding's moment)
-            if (e.type === 'noRage') { const b = abilityBtn[e.id]; b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); setTimeout(() => b.classList.remove('nope'), 300); } // (taken off after its shake: left on, it overrode the queued glow's pulse for good)
+            if (e.type === 'noRage') { const b = abilityBtn[e.id]; b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); setTimeout(() => b.classList.remove('nope'), 300); } // (taken off after its shake: left on, it overrode the glow's pulse for good)
             if (e.type === 'pickup') {
               setTimeout(keepRun, 0); // (so a closed app can't hand the same item over twice)
               const where = addItem(profile, e.item);
@@ -941,8 +942,7 @@ async function start() {
     castbar.classList.toggle('on', p.hearthT > 0 || castbar.classList.contains('stopped'));
     if (p.hearthT > 0) (castbar.firstElementChild as HTMLElement).style.width = `${(1 - p.hearthT / HEARTH.cast) * 100}%`;
     // The abilities: learned ones shown (by level), greyed without the rage or on the global cooldown, Charge's and
-    // Thunder Clap's cooldowns sweeping round; Overpower and Execute only while they can be used. A queued Heroic Strike
-    // or Cleave glows.
+    // Thunder Clap's cooldowns sweeping round; Overpower and Execute only while they can be used; dim out of range.
     const m0 = mods(state), tgt = state.enemies.find(e => e.id === p.target && e.state !== 'dead');
     // The swing timer under the rage bar: a thin white line filling to the next main-hand swing while auto attack is on a target.
     const swinging = p.auto && !!tgt;
@@ -956,13 +956,12 @@ async function start() {
       b.classList.toggle('hidden', !known || (MY_POPS.includes(id) && !usable));
       if (!known) continue;
       const cd = id === 'charge' ? p.chargeCd / m0.chargeCd : id === 'thunderclap' ? p.clapCd / ABILITIES.thunderclap.cooldown : id === 'concussive' ? p.chargeCd / m0.concCd : 0;
-      const gcd = id === 'heroic' || id === 'cleave' ? 0 : p.gcd / GCD;
+      const gcd = p.gcd / GCD;
       b.style.setProperty('--cd', String(Math.max(cd, gcd)));
       b.classList.toggle('cooling', cd > 0 || gcd > 0);
-      b.classList.toggle('poor', p.rage < m0.cost(id));
-      if (p.next === id && !wasNext[id]) queuedUntil[id] = performance.now() + QUEUE_SHOW_MS; // (however it came to be queued)
-      wasNext[id] = p.next === id;
-      b.classList.toggle('queued', p.next === id || (queuedUntil[id] ?? 0) > performance.now());
+      b.classList.toggle('poor', p.rage < m0.cost(id) || !inRangeFor(state, id)); // (lit only with the rage and an enemy in range)
+      b.classList.toggle('pressed', (pressedUntil[id] ?? 0) > performance.now());
+      b.style.setProperty('--q', RING[id] ?? '#f0c86a');
     }
     document.body.classList.toggle('fighting', p.auto && !!tgt && state.phase === 'fight'); // (and a glow round the screen's edge)
     rageFill.style.width = `${p.rage / m0.rageMax * 100}%`;
