@@ -22,7 +22,7 @@ import { formatTime, freezeStats, getAccountStats, getStats, saveStats, track, t
 import type { Input, State } from './engine/types';
 import { groundOf, hushAudio, isMuted, setMuted, setMusic, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
-import { ARC_IDS, ARCHER_ARC, ARCHER_POPUPS, NAMES, iconFor, POPUPS, PROCS, STRIKE, STYLE_BTN, VITALS_BELOW, fan } from './ui/layout';
+import { ABILITY_ICON, ARC_IDS, ARCHER_ARC, ARCHER_POPUPS, NAMES, iconFor, POPUPS, PROCS, STRIKE, STYLE_BTN, VITALS_BELOW, fan } from './ui/layout';
 import { figureOf, loadModels, type ModelKey } from './ui/models';
 import { View, SHRINE_COLOUR, LOOT_COLOURS, enemyFigure, idleClip } from './ui/view';
 import { MiniMap, type Goal, type Mark } from './ui/minimap';
@@ -764,8 +764,12 @@ async function start() {
     tgtLvl.textContent = c === 'skull' ? '??' : String(e.level); tgtLvl.className = `con ${c}`;
     tgtFill.style.width = `${Math.max(0, e.hp / e.maxHp) * 100}%`;
     tgtHp.textContent = `${Math.max(0, Math.ceil(e.hp))} / ${e.maxHp}`;
+    // Its debuffs under its health, as over its bar (Rend, Sunder Armour; the Archer's Poison Sting, Hunter's Mark).
+    const db = view.debuffsOf(e.id), dk = `${db.join()}|${mods(state).weapon}`;
+    if (dk !== tgtDebuffs) { tgtDebuffs = dk; $('tdebuffs').innerHTML = db.map(id => `<img src="${ABILITY_ICON(id as AbilityId, mods(state).weapon)}" alt="">`).join(''); }
     tface.tick();
   };
+  let tgtDebuffs = '';
   $('face').addEventListener('click', () => {
     if (paused || state.phase !== 'fight') return;
     paused = true; keepRun(); void pushNow();
@@ -969,6 +973,7 @@ async function start() {
     const uf = view.underFeet(), oh = view.overHead(); frames.style.transform = `translateY(${Math.round(uf.y + VITALS_BELOW)}px)`; // (under him: his frame and his target's)
     castbar.style.transform = `translate(${Math.round(oh.x - 70)}px, ${Math.round(oh.y - 30)}px)`; // (over his head)
     drawTarget(tgt);
+    face.lookOut(!inTown(zone(state.worldSeed).town, p.pos, 1)); // (his portrait too: visor down, hood up, out of town)
     // Overpower and Execute over his head.
     procs.style.transform = `translate(calc(${Math.round(oh.x)}px - 50%), ${Math.round(oh.y - 84)}px)`; // (over his head, clear of the frames under him)
     // The style button: once there's a second style to switch to; it shows the style in use.

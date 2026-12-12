@@ -281,7 +281,7 @@ down.
   "Goblins slain: 4/8", "Chieftain slain: 0/1"; "Complete" in green once done). Tap one for its card.
 - **The target frame** (on the right, mirrored: its portrait, then name and health under it, the health draining toward the right): what you've targeted, its portrait (live,
   framed on its head), its level coloured by how it compares with yours (?? for a skull), its name and its health (with
-  numbers). A boss's and his escort's portrait has a gold, winged frame, as WoW's elites.
+  numbers). A boss's and his escort's portrait has a gold, winged frame, as WoW's elites. Its debuffs (Rend, Sunder Armour, Poison Sting, Hunter's Mark) show as icons under its health, as over its health bar; his own frame has a row for his (none yet).
 - **The quest's objectives** (the camps with the taken quests' mobs, not yet cleared; a boss's lair; the boss once he's
   up; a giver with a quest done, their **?**; with nothing taken, the givers' **!**) are
   marked on the mini map (the three nearest; if none is in view, the nearest right at its edge with a gold pointer out to the rim, the way to go) and the full map (all) with the gold sword the quest's mobs have by

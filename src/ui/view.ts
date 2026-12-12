@@ -1,5 +1,5 @@
 import { baked } from './bake';
-import { dress } from './gearLook';
+import { dress, lookOut } from './gearLook';
 import type { ClassId, GearSlot, Item, Style } from '../engine/loot';
 // Draws the game: interpolates positions between ticks, picks each model's animation from its state (attacks are
 // scrubbed frame-exactly to the combat timings), shows wind-up telegraphs, and turns events into hits you can feel.
@@ -11,6 +11,7 @@ import type { Weapon } from '../engine/tuning';
 import type { ShrineKind } from '../engine/talents';
 import { AWAKEN, ENEMIES, isBoss, THUNDERCLAP, type EnemyType, SWING, STRIKE, SWING_CLIPS, ABILITY_CLIPS } from '../engine/tuning';
 import { CELL, depthIn, dungeonAt, zone, type Cave, type DungeonKind } from '../engine/world';
+import { inTown } from '../engine/town';
 import { QUESTS, con, type Con } from '../engine/talents';
 import { GAME_ICONS, ICON_TURN, TURN_MATRIX } from './gameIcons';
 import type { Rarity } from '../engine/loot';
@@ -298,6 +299,9 @@ export class View {
   }
 
   /** Where on screen (px) to put the health and rage bars: just over the warrior's head. */
+  /** An enemy's debuffs, in the order they went on (as over its health bar). */
+  debuffsOf(id: number): readonly string[] { return this.enemies.get(id)?.order ?? []; }
+
   /** What each quest giver has over their head. */
   giverMarks(marks: GiverMark[]) { this.folk.setMarks(marks); }
   /** The quest giver drawn nearest a point on the screen, if any. */
@@ -1350,6 +1354,7 @@ export class View {
       if (Math.random() < dt * 14) { const a = Math.random() * 6.28, r = 0.4 + Math.random() * 0.5; this.fx.sparksAt(new THREE.Vector3(px + Math.sin(a) * r, 0.2 + heightAt(px, pz), pz + Math.cos(a) * r), new THREE.Vector3(0, 1.6, 0), 1, 0x8cc4ff); }
       if (Math.random() < dt * 1.6) this.fx.ring(new THREE.Vector3(px, 0.05 + heightAt(px, pz), pz), 1.1, 0x7fb8ff, 0.6, 0.1, 0.5);
     }
+    lookOut(this.player, !inTown(zone(s.worldSeed).town, s.player.pos, 1), dt); // (visor down, hood up, out of town)
     this.aura.visible = !!s.buff;
     if (s.buff) {
       const mat = this.aura.material as THREE.MeshBasicMaterial;

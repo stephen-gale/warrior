@@ -1,4 +1,4 @@
-import { dress } from './gearLook';
+import { dress, lookOut } from './gearLook';
 import type { GearSlot, Item, Style } from '../engine/loot';
 // The paper doll's warrior: the real knight model in a small 3D view of its own (idle, softly lit, on a transparent
 // background), made when the Character screen opens and thrown away when it closes. The game isn't drawing then, so a
@@ -90,6 +90,8 @@ export class Face {
   private eyes: { p: THREE.Vector3; skin: string; r: number }[] | null = null;
   private seek = 0; // frames left before looking for his eyes (once his textures have loaded)
   private t = 0; private nextBlink = 2.5; private blinkT = -1; private nextRoll = 6; private rollT = -1;
+  /** Out in the wilds (visor down, hood up) or in town. */
+  lookOut(on: boolean) { if (this.fig) lookOut(this.fig, on); }
   private last = performance.now(); private acc = 0;
   private g: CanvasRenderingContext2D;
 

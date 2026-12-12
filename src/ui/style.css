@@ -569,3 +569,9 @@ body.menu #guide { display: none; }
 #overlay .namerow input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 8px #e3c07a55; }
 #overlay .namerow button { flex: none; min-width: 48px; width: 48px; min-height: 48px; height: 48px; padding: 0; display: grid; place-items: center; }
 #overlay .namerow button svg { width: 26px; height: 26px; fill: currentColor; }
+/* Debuffs under a frame's bars, as WoW's: each ability's icon, small, in a dark red frame (his row under his bars,
+   the target's under its health, from the portrait side). */
+.debuffs { display: flex; gap: 3px; min-height: 0; }
+.debuffs:empty { display: none; }
+#target .debuffs { justify-content: flex-end; }
+.debuffs img { width: 20px; height: 20px; border-radius: 3px; box-shadow: 0 0 0 1px #000, 0 0 0 2px #a8261a; }

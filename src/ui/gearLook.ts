@@ -196,6 +196,7 @@ export function dress(f: Figure, worn: Partial<Record<GearSlot, Item>>, style: S
   // No helm: his head shows. No chest piece: no cape either.
   const helm = f.body.getObjectByName('Knight_Helmet'), cape = f.body.getObjectByName('Knight_Cape');
   if (helm) helm.visible = !!worn.head;
+  visorFor(f);
   blackHair(f.body.getObjectByName('Knight_Head') as THREE.Mesh | undefined);
   if (cape) cape.visible = !!worn.chest;
   // His own pieces mark where things go (three.js loads 'handslot.r' as 'handslotr'); the off-hand and two-handed
@@ -227,7 +228,9 @@ function dressArcher(f: Figure, worn: Partial<Record<GearSlot, Item>>) {
   }
   // A hood: her hooded head in place of her bare one. No chest piece: no cape.
   const hood = f.body.getObjectByName('Rogue_Head_Hooded'), head = f.body.getObjectByName('Rogue_Head'), cape = f.body.getObjectByName('Rogue_Cape');
-  const hooded = !!mine(worn.head);
+  // (In town her hood's down: lookOut, below.)
+  const hooded = !!mine(worn.head) && f.root.userData.out !== false;
+  f.root.userData.hood = !!mine(worn.head);
   if (hood) hood.visible = hooded;
   if (head) head.visible = !hooded;
   if (cape) cape.visible = !!mine(worn.chest);
@@ -262,3 +265,61 @@ function quiverOn(f: Figure, it: Item | undefined) {
 }
 /** Where the quiver sits on the chest bone (its frame: y up the spine, z out of her front). */
 export const QUIVER = { x: 0.1, y: 0.35, z: -0.4, rx: 0, rz: -0.5 };
+
+// ── Out in the wilds ─────────────────────────────────────────────────────────────────────────────────────────────
+/** Leaving town he pulls his visor down and she pulls her hood up; back in town, visor up and hood down. The visor is
+ *  our own: a pointed plate with an eye slit, shaped to the helmet's open face (in the helmet's own space), on a hinge at
+ *  the sides; up, it sits raised over his brow. It eases between the two (VISOR.ease s). */
+const VISOR = { up: -0.8, ease: 0.35, w: 0.66, top: 0.1, bottom: -0.62, slit: [-0.19, -0.1] as const, cols: 14, rows: 12 };
+function visorGeometry(helm: THREE.Mesh) {
+  // Its colour: the helmet's own metal, from the middle of its brow.
+  const pos = helm.geometry.getAttribute('position'), uv = helm.geometry.getAttribute('uv');
+  let best = 0, bd = Infinity;
+  for (let i = 0; i < pos.count; i++) { const d = Math.hypot(pos.getX(i), pos.getY(i) - 0.3, pos.getZ(i) - 0.9); if (d < bd) { bd = d; best = i; } }
+  const u = uv ? uv.getX(best) : 0, v = uv ? uv.getY(best) : 0;
+  const P: number[] = [], U: number[] = [], I: number[] = [];
+  const front = (x: number, y: number, inset: number) => {
+    const t = Math.abs(x) / VISOR.w, curve = Math.sqrt(Math.max(0, 1 - (x / 0.92) ** 2)), snout = 0.14 * (1 - t) * (1 - Math.abs((y + 0.25) / 0.45));
+    return [x * (1 - inset * 0.3), y, (0.84 + snout) * curve - inset];
+  };
+  const C = VISOR.cols, R = VISOR.rows;
+  for (const inset of [0, 0.05]) for (let r = 0; r <= R; r++) for (let c = 0; c <= C; c++) {
+    const x = -VISOR.w + (2 * VISOR.w * c) / C, y = VISOR.bottom + ((VISOR.top - VISOR.bottom) * r) / R;
+    P.push(...front(x, y, inset)); U.push(u, v);
+  }
+  const at = (layer: number, r: number, c: number) => layer * (R + 1) * (C + 1) + r * (C + 1) + c;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const y = VISOR.bottom + ((VISOR.top - VISOR.bottom) * (r + 0.5)) / R, x = -VISOR.w + (2 * VISOR.w * (c + 0.5)) / C;
+    if (y > VISOR.slit[0] && y < VISOR.slit[1] && Math.abs(x) < VISOR.w * 0.78) continue; // (the eye slit)
+    I.push(at(0, r, c), at(0, r, c + 1), at(0, r + 1, c + 1), at(0, r, c), at(0, r + 1, c + 1), at(0, r + 1, c)); // (outside)
+    I.push(at(1, r, c), at(1, r + 1, c + 1), at(1, r, c + 1), at(1, r, c), at(1, r + 1, c), at(1, r + 1, c + 1)); // (inside)
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  g.setIndex(I); g.computeVertexNormals();
+  return g;
+}
+/** The visor on the helmet (made the first time, then kept): on a hinge in the helmet's own space (it rides on his head). */
+function visorFor(f: Figure) {
+  const helm = f.body.getObjectByName('Knight_Helmet') as THREE.Mesh | undefined;
+  if (!helm?.isMesh) return;
+  let hinge = f.root.userData.visor as THREE.Group | undefined;
+  if (!hinge) {
+    hinge = new THREE.Group();
+    const plate = new THREE.Mesh(visorGeometry(helm), helm.material as THREE.Material);
+    plate.castShadow = true; hinge.add(plate); helm.add(hinge);
+    hinge.rotation.x = f.root.userData.out === false ? VISOR.up : 0;
+    f.root.userData.visor = hinge;
+  }
+  (hinge.children[0] as THREE.Mesh).material = helm.material as THREE.Material; // (the helmet's metal, as dressed)
+}
+/** In the wilds (out) or in town: visor down or up, hood up or down. Call every frame with dt to ease the visor. */
+export function lookOut(f: Figure, out: boolean, dt = 1) {
+  f.root.userData.out = out;
+  const hood = f.body.getObjectByName('Rogue_Head_Hooded'), head = f.body.getObjectByName('Rogue_Head');
+  if (hood && head) { const up = !!f.root.userData.hood && out; hood.visible = up; head.visible = !up; return; }
+  const hinge = f.root.userData.visor as THREE.Group | undefined;
+  if (!hinge) return;
+  const want = out ? 0 : VISOR.up, step = (Math.abs(VISOR.up) / VISOR.ease) * dt;
+  hinge.rotation.x += Math.max(-step, Math.min(step, want - hinge.rotation.x));
+}
