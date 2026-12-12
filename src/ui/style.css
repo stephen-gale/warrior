@@ -203,7 +203,7 @@ body.menu #procs { display: none; }
   box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--bronze-hi), 0 0 0 5px #0a0809, 0 0 20px #f0c86a99, inset 0 2px 5px #ffffff3a, inset 0 -8px 14px #0008; }
 /* A move waiting on the next auto attack (Heroic Strike, Cleave; the Archer's Arcane Shot, Multi-Shot): its button
    swells and brightens and throws out a ring in its colour, over and over, till the swing or shot lands. */
-.ab.queued { --q: #f0c86a; animation: qpulse .75s ease-out infinite; z-index: 2; }
+.ab.queued, .ab.queued.nope { --q: #f0c86a; animation: qpulse .75s ease-out infinite; z-index: 2; } /* (the queued pulse wins over a short-of-rage shake) */
 .ab.queued.heroic { --q: #ff4a2a; } .ab.queued.cleave, .ab.queued.multishot { --q: #3ad06a; } .ab.queued.arcane { --q: #b478ff; }
 @keyframes qpulse {
   0% { transform: translate(-50%, 50%) scale(1); filter: brightness(1.15); box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--q), 0 0 0 5px #0a0809, 0 0 0 6px var(--q), 0 0 18px var(--q); }

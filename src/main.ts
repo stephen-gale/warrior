@@ -875,7 +875,7 @@ async function start() {
               showBanner(e.name, e.label);
             }
             if (learnQueue.length && !learnOpen && !learnSoon) { learnSoon = true; setTimeout(() => { learnSoon = false; showLearned(); }, 700); } // (after the ding's moment)
-            if (e.type === 'noRage') { const b = abilityBtn[e.id]; b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }
+            if (e.type === 'noRage') { const b = abilityBtn[e.id]; b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); setTimeout(() => b.classList.remove('nope'), 300); } // (taken off after its shake: left on, it overrode the queued glow's pulse for good)
             if (e.type === 'pickup') {
               setTimeout(keepRun, 0); // (so a closed app can't hand the same item over twice)
               const where = addItem(profile, e.item);
