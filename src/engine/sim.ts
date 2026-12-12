@@ -62,14 +62,11 @@ function pickQuest(s: State, not: QuestId[], first = false): QuestId {
 /** Where a quest giver stands. */
 export const giverAt = (s: State, k: number): Vec => zone(s.worldSeed).town.givers[s.givers[k].at ?? k];
 
-/** Whether another quest can be taken: on Run I one at a time (till it's handed in); from Run II, all three. */
-export const canTake = (s: State) => s.runLevel > 1 || s.givers.every(g => g.status === 'offer');
-
 /** Speak to a quest giver (within reach): take the quest they offer, or hand in the one that's done. */
 function talk(s: State, k: number, ev: GameEvent[]) {
   const g = s.givers[k], at = g && giverAt(s, k);
   if (!g || !at || len(sub(at, s.player.pos)) > HEARTH.talk) return;
-  if (g.status === 'offer' && canTake(s)) { g.status = 'taken'; g.have = 0; ev.push({ type: 'questAccept', id: g.quest, giver: k }); }
+  if (g.status === 'offer') { g.status = 'taken'; g.have = 0; ev.push({ type: 'questAccept', id: g.quest, giver: k }); }
   else if (g.status === 'done') handIn(s, ev, k);
 }
 
@@ -683,7 +680,7 @@ export function objectives(s: State, mobs = true): Vec[] {
   }
   // A quest done: back to its giver. Nothing taken (or nothing left to find): the givers with quests on offer.
   s.givers.forEach((g, k) => { if (g.status === 'done') out.push(giverAt(s, k)); });
-  if (!out.length && canTake(s)) s.givers.forEach((g, k) => { if (g.status === 'offer') out.push(giverAt(s, k)); });
+  if (!out.length) s.givers.forEach((g, k) => { if (g.status === 'offer') out.push(giverAt(s, k)); });
   return out;
 }
 

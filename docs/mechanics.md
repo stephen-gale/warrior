@@ -62,8 +62,7 @@ down.
   six each, picked with the map).
 - **Quest givers**, as in WoW: **three townsfolk** about the town's square each offer a quest, a gold **!** over their
   head (and on the maps). **Tap one** within **5 m** to see their quest (its name, what it asks, its reward): **Accept**
-  takes it (its name and what it asks show in a banner); further off, "You are too far away!" in red. On **Run I one
-  at a time** (the others' ! hide till it's handed in); from Run II all three can be on at once, and **every quest taken counts each kill** that it wants (two on goblins both go up). A taken quest's
+  takes it (its name and what it asks show in a banner); further off, "You are too far away!" in red. All three can be on at once, and **every quest taken counts each kill** that it wants (two on goblins both go up). A taken quest's
   giver has a grey **?**; once it's done (a banner: "Objectives complete") a gold **?**: go back and tap them to
   **Complete Quest** for its XP and reward. The next quest then comes from **someone else**: one of six spots about
   the square where givers stand, picked at random from those no one's giving quests at (the others are just townsfolk

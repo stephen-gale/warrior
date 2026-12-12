@@ -90,6 +90,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-12 | Run I no longer limits you to one quest at a time: all three givers' quests can be taken on every run. |
 | 2026-12-12 | The town's walls and gates are dressed as laid stone (staggered blocks in darker mortar, drawn in their shader). Out of town the Knight pulls his visor down (our own visor plate on the helmet, raised over his brow in town) and the Archer pulls her hood up (if she wears a helm); both show on his portrait too. Debuffs show under the frames' bars (the target's: Rend, Sunder Armour, Poison Sting, Hunter's Mark). |
 | 2026-12-12 | Home's **Start run** is now **New town**, and the pause menu's Exit run is **Leave town**. |
 | 2026-12-12 | **Character names**: a new character is named after picking its class (a random name to start from, a die to roll another, or type your own, up to 16 letters). The name shows on the home screen, the Character screen, his frame and the Change character rows, each with an Edit button to rename. Characters from before names go by their class till renamed. |

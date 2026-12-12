@@ -488,16 +488,6 @@ describe('a run', () => {
     expect(again.s.givers[1]).toEqual(r.s.givers[1]); expect(again.events.some(e => e.type === 'questDone')).toBe(false);
   });
 
-  it('on Run I one quest at a time: the others wait till it\'s handed in', () => {
-    const s = newGame(7, 7);
-    let r = talkTo(s, 0); r = talkTo(r.s, 1);
-    expect(r.s.givers.map(g => g.status)).toEqual(['taken', 'offer', 'offer']);
-    r.s.givers[0].status = 'done'; r.s.givers[0].have = 99;
-    expect(talkTo(r.s, 2).s.givers[2].status).toBe('offer');
-    r = talkTo(r.s, 0); r = talkTo(r.s, 2);
-    expect(r.s.givers[2].status).toBe('taken');
-  });
-
   it('a kill counts for every quest taken that wants it (not those only on offer)', () => {
     const s = sure(arena(['goblin', 0, -1.2]));
     s.givers = [{ quest: 'chiefGoblins', have: 0, status: 'taken' }, { quest: 'chiefWolves', have: 0, status: 'taken' }, { quest: 'ears', have: 0, status: 'offer' }];

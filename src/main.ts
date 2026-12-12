@@ -10,7 +10,7 @@ import '@fontsource/alegreya-sans/latin-800.css';
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
 import { MAX_LEVEL, MOB, RUN, SHRINE, con, mobScale, questLevel, xpFor, type QuestDef, SHRINE_NAMES, CLASS_TALENTS, addFx, canLearn, defence, talentFx, mods, pointsAt, runOpen, spent, tierOpen, xpToNext } from './engine/talents';
 import { ARMOUR_SLOTS, CLASS_NAMES, QUIVER_LEVEL, CLASSES, KIND_NAMES, SLOT_NAMES, STAT_NAMES, STYLE_NAMES, armourType, baseLine, baseStat, gearFxOf, kitOf, onlyFor, slotsFor, statLine, statText, stylesOf, usable, type ClassId, type GearSlot, type Item, type Stat, type Style } from './engine/loot';
-import { canTake, giverAt, setStyle, newGame, objective, objectives, questDef, step } from './engine/sim';
+import { giverAt, setStyle, newGame, objective, objectives, questDef, step } from './engine/sim';
 import { WORLD_SEED, cellProps, zone } from './engine/world';
 import { ABILITIES, CLASS_ABILITIES, PASSIVES, ENEMY_NAMES, GCD, HEARTH, isBoss, MOUNT_LEVEL, STYLE_LEVEL, TICK, type AbilityId, type EnemyType, type Weapon } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
@@ -164,7 +164,7 @@ async function start() {
   const giversAt = () => { const gs = state.givers.map((_, k) => giverAt(state, k)); return { x: gs.reduce((a, g) => a + g.x, 0) / gs.length, z: gs.reduce((a, g) => a + g.z, 0) / gs.length }; };
   const giverGlyph = (): { glyph: string; colour: string } | null =>
     state.givers.some(g => g.status === 'done') ? { glyph: '?', colour: '#ffd200' }
-      : state.givers.some(g => g.status === 'offer') && canTake(state) ? { glyph: '!', colour: '#ffd200' }
+      : state.givers.some(g => g.status === 'offer') ? { glyph: '!', colour: '#ffd200' }
       : state.givers.some(g => g.status === 'taken') ? { glyph: '?', colour: '#a8a8a8' } : null;
   // Tap the mini map: the whole map takes over the screen (the game waits); × or a tap closes it.
   const worldmap = $('worldmap');
@@ -274,7 +274,7 @@ async function start() {
   /** A quest's card: what it asks (and how far along, if taken) and its reward; by its giver, Accept or Complete Quest. */
   const openQuest = (k: number, byGiver: boolean) => {
     const g = state.givers[k], q = questDef(state, g.quest);
-    const act = byGiver && g.status === 'offer' && canTake(state) ? 'Accept' : byGiver && g.status === 'done' ? 'Complete Quest' : '';
+    const act = byGiver && g.status === 'offer' ? 'Accept' : byGiver && g.status === 'done' ? 'Complete Quest' : '';
     paused = true;
     questCard.innerHTML = `<div class="card"><button class="x" aria-label="Close">×</button><p class="kind">${g.status === 'done' ? 'Quest complete' : 'Quest'}</p><h2>${q.name}</h2>`
       + `<p>${askLine(q)}</p>${g.status !== 'offer' ? `<p class="prog${g.status === 'done' ? ' done' : ''}">${goalLine(q, g.have)}</p>` : ''}`
@@ -932,9 +932,8 @@ async function start() {
     xpFill.style.width = `${state.xp / xpToNext(state.level) * 100}%`;
     // The quest log, and what each giver has over their head.
     drawQuests();
-    const open = canTake(state); // (Run I: one quest at a time, so no ! while one's on)
     const marks: GiverMark[] = Array(GIVER_SPOTS).fill(null);
-    state.givers.forEach((g, k) => { marks[g.at ?? k] = g.status === 'offer' ? (open ? '!' : null) : g.status === 'done' ? '?' : 'grey?'; });
+    state.givers.forEach((g, k) => { marks[g.at ?? k] = g.status === 'offer' ? '!' : g.status === 'done' ? '?' : 'grey?'; });
     view.giverMarks(marks);
     // The Hearthstone: out of town; its cast bar while casting.
     hearthBtn.classList.toggle('hidden', inTown(zone(state.worldSeed).town, p.pos, 2) && p.hearthT <= 0);
