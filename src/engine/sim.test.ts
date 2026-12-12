@@ -806,7 +806,7 @@ describe('gear', () => {
   });
 
   it('camp mobs waiting for you pace about their spot, never far from it', () => {
-    let s = arena(['goblin', 0, -14], ['wolf', 3, -15]);
+    let s = arena(['goblin', 0, -22], ['wolf', 3, -23]);
     for (const e of s.enemies) e.state = 'idle';
     s = run(s, 1).s; for (const e of s.enemies) { e.home = { ...e.pos }; e.wander = undefined; } // (settled: out of any scenery they were put in)
     let far = 0, moved = false;

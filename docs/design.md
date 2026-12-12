@@ -90,6 +90,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-12 | Idle camp mobs walk further: each stroll goes 2.5–7 m from their spot (was up to 2.8 m). |
 | 2026-12-12 | Pause and mute back top left (mini map and quest log up top right). The frames' bars stack under their portraits, both frames aligned at the top. Character screen: weapon slots Main hand, Shield, Off hand, Two-hand; a close cross top right. |
 | 2026-12-12 | As WoW's: **his frame and his target's under him**, side by side and mirrored (portrait, name, health, rage; the target's portrait on the right). Overpower/Execute and the cast bar now sit over his head. |
 | 2026-12-12 | HUD as WoW: **his portrait and the target frame together, top left**; pause and mute top right over the mini map; the Hearthstone bottom left (where the portrait was). |

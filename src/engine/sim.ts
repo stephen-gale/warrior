@@ -913,7 +913,7 @@ function updateEnemy(s: State, e: Enemy, ev: GameEvent[]) {
         e.facing = turnTo(e.facing, angleOf(g), 5 * TICK);
       } else if (e.t <= 0) {
         let a: number, r: number, w: number; [a, s.seed] = rand(s.seed); [r, s.seed] = rand(s.seed); [w, s.seed] = rand(s.seed);
-        const to = { x: e.home.x + Math.cos(a * Math.PI * 2) * WANDER.radius * Math.sqrt(r), z: e.home.z + Math.sin(a * Math.PI * 2) * WANDER.radius * Math.sqrt(r) };
+        const rr = WANDER.radius * (WANDER.near + (1 - WANDER.near) * Math.sqrt(r)), to = { x: e.home.x + Math.cos(a * Math.PI * 2) * rr, z: e.home.z + Math.sin(a * Math.PI * 2) * rr };
         if (w < 0.25 || !standable(zone(s.worldSeed), to)) e.t = WANDER.wait * w * 2; // (now and then it stays put a while longer; not into a wall)
         else e.wander = to;
       }

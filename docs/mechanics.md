@@ -211,7 +211,7 @@ down.
   bushes and grass don't.
 - **Camps:** a camp wakes when you come within **48 m**, well out of sight (its enemies are simply standing there, no
   rising in, so they're already there when you see them; the crypt's dead lie on the floor instead). While they wait they
-  **pace about their spot**, as in WoW: a slow walk (1.1 m/s) to a point up to 2.8 m from home, a pause of 2.5–7.5 s,
+  **pace about their spot**, as in WoW: a slow walk (1.1 m/s) to a point 2.5–7 m from home (so a walk crosses the camp), a pause of 2.5–7.5 s,
   and again (a boss waits still in his lair). They notice you
   within **8.5 m**, and once one notices you (or is hit) the whole camp comes. Chase them more than **22 m** from their
   camp and they give up, walk home and heal. An untouched camp goes back to sleep when you're **64 m** away. A cleared
